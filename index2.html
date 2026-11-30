@@ -605,26 +605,37 @@ main{min-width:0}
 .sup-line b{color:var(--ink)}
 .sec-h{margin:0 0 12px;font:700 22px/1.1 var(--cond)}
 
-/* ---------- How to ---------- */
-.howto{max-width:920px}
-.howto h2.pg{margin:10px 0 4px;font:700 34px/1.1 var(--cond)}
-.howto .lead{margin:0 0 10px;color:var(--muted)}
-.rule{display:grid;grid-template-columns:190px 1fr;gap:6px 32px;padding:20px 0;border-top:2px solid var(--ink)}
-.rule summary{display:contents;cursor:pointer;list-style:none}      /* display:contents unwraps the summary itself so its h3 sits directly in the grid, as if it were still a plain h3 child, while the native expand/collapse keeps working */
-.rule summary::-webkit-details-marker{display:none}
-.rule summary::marker{display:none}
-.rule h3 .chev{display:inline-block;flex:none;vertical-align:-3px;margin-right:6px;color:var(--muted);transition:transform .15s}
-.rule[open] h3 .chev{transform:rotate(90deg)}
-.rule summary:hover h3{color:var(--muted)}
-.rule h3{margin:0;font:700 30px/1.05 var(--cond)}
-.rule h3 small{display:block;margin-top:4px;font:500 14px var(--sans);color:var(--muted)}
-.rule ul{margin:0;padding-left:20px;max-width:64ch}
-.rule li{margin:0 0 8px}
+/* ---------- Help ---------- */
+.help{max-width:1180px}
+.help-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;justify-content:space-between}
+.help-title{display:flex;flex-direction:column;min-width:0}
+.help-title h2.pg{margin:0;font:700 34px/1.1 var(--cond)}
+.help-acts{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 320px;justify-content:flex-end}
+.help-q{flex:1 1 200px;min-width:0;max-width:340px;min-height:42px;padding:0 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
+.help-acts .btn{text-decoration:none;color:inherit;gap:6px;white-space:nowrap}
+.help-acts .btn.primary{color:#fff}
+.help-hint{flex-basis:100%;margin:0}
+.help-body{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
+.help-toc{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;font-size:14px;margin-bottom:0}
+.help-toc ol{margin:8px 0 0;padding-left:22px;line-height:1.75}
+.help-toc a{color:inherit;text-decoration:none}
+.help-toc a:hover{text-decoration:underline}
+.help-jump{display:none;width:100%;min-height:42px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
+.help-doc{min-width:0;line-height:1.55;font-size:15px;margin-bottom:0}
+.help-doc section{scroll-margin-top:12px;padding-bottom:6px}
+.help-doc section+section{border-top:1px solid var(--line);margin-top:18px;padding-top:4px}
+.help-doc h2{margin:12px 0 8px;font:700 28px/1.1 var(--cond)}
+.help-doc .help-sub{margin:-4px 0 8px;font-size:14px}
+.help-doc ul,.help-doc ol{margin:0;padding-left:22px}
+.help-doc li{margin:0 0 8px}
+.help-doc a{color:var(--accent,#1F5FA8)}
+.help-doc .tip{background:var(--surface-2);border-left:4px solid var(--line-strong);border-radius:6px;padding:9px 12px;margin:0 0 10px}
+@media (max-width:820px){.help-body{grid-template-columns:minmax(0,1fr)}.help-toc{display:none}.help-jump{display:block}.help-acts{justify-content:stretch}.help-q{max-width:none}}
+@media (max-width:480px){.help-doc{font-size:14.5px}.help-acts .btn{flex:1 1 auto}}
 .sym{display:inline-grid;place-items:center;min-width:26px;height:24px;border-radius:4px;font-weight:700;background:var(--yellow);color:var(--on-yellow);padding:0 4px}
 .sym.r{background:var(--red);color:var(--on-red)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--muted);margin-right:6px}
 .dot.live{background:var(--live)}
-@media (max-width:640px){.rule{grid-template-columns:1fr}}
 
 /* ---------- Dialog + toast ---------- */
 .scrim{position:fixed;inset:0;background:rgba(8,12,16,.55);z-index:50}
@@ -4763,7 +4774,7 @@ function homeHTML(){
   return '<div class="home">' +
     '<section class="band"><div class="home-h"><h2 class="sec-h">Your meets</h2><div class="mc-act"><button class="btn" data-act="import-pick"' + (S.canWrite && !S.suspended ? '' : ' disabled') + '>Import from file</button><button class="btn primary" data-act="new-meet"' + (S.canWrite && !S.suspended ? '' : ' disabled') + '>New meet</button></div></div><input type="file" id="imp-file" accept=".json,application/json" hidden>' +
     acctCardHTML() +
-    '<p class="lead home-intro">To begin using Walk Judge, use the New Meet button to create for your event. Setup instructions are located on the How To tab.</p>' +
+    '<p class="lead home-intro">To begin using Walk Judge, use the New Meet button to create for your event. Setup instructions are located on the Help tab.</p>' +
     (S.suspended ? '<p class="warn">An admin has suspended this account. You can still see your meets, but cannot change them, start a new one, or give out new codes, until it is lifted.</p>' : '') +
     (act.length ? '<ul class="mlist">' + act.map(function(m){ return meetCardHTML(m, false); }).join('') + '</ul>' : '<p class="off-note">You have no active meets. Choose New meet to set one up.</p>') + '</section>' +
     (S.legacyFound ? '<section class="band"><h2 class="sec-h">A meet from before accounts</h2><p class="off-note">' + (S.legacyName ? '&ldquo;' + esc(S.legacyName) + '&rdquo; was set up before accounts existed.' : 'A meet was set up before accounts existed.') + ' Import it into your account to keep working on it. Its old QR codes stop working, and the new ones carry over.</p><div class="toolbar"><button class="btn" data-act="import-legacy"' + (S.canWrite ? '' : ' disabled') + '>Import this meet</button></div></section>' : '') +
@@ -5362,16 +5373,16 @@ function jtabHTML(n){
 function renderNav(){
   if (S.official) {
     var jn = S.official, nmo = S.event.judges[jn - 1].name;
-    // Judges get the How To button moved down to the bottom of their sheet, beside "Clear my entries" (see judgeHTML),
+    // Judges get the Help button moved down to the bottom of their sheet, beside "Clear my entries" (see judgeHTML),
     // so it isn't taking up space in this already-minimal 2-button nav. The Penalty Zone Manager has no such row, so
-    // How To stays here for PZM, unaffected.
-    var howToTop = isPZM(jn) ? '<button class="tab" role="tab" aria-selected="' + (S.tab === 'howto') + '" data-act="tab" data-tab="howto">How To</button>' : '';
+    // Help stays here for PZM, unaffected.
+    var howToTop = isPZM(jn) ? '<button class="tab" role="tab" aria-selected="' + (S.tab === 'howto') + '" data-act="tab" data-tab="howto">Help</button>' : '';
     setHTML($('#nav'), '<div class="tabrow">' + howToTop +
       '<button class="tab" role="tab" aria-selected="' + (S.tab === tabFor(jn)) + '" data-act="tab" data-tab="' + tabFor(jn) + '">' + jtitle(jn) + (nmo ? ', ' + esc(nmo) : '') + '</button></div>');
     return;
   }
   var nRC = S.event.athletes.filter(function(a){ return redCount(a.id) > 0; }).length;
-  var base = [['howto','How To'], ['setup','Setup'], ['access','Access'], ['recorder','Recorder'], ['redcards','Red Cards'], ['penalty','Penalty Zone'], ['timer','Timer Notification']];
+  var base = [['howto','Help'], ['setup','Setup'], ['access','Access'], ['recorder','Recorder'], ['redcards','Red Cards'], ['penalty','Penalty Zone'], ['timer','Timer Notification']];
   var homeBtn = S.acct && S.screen === 'meet' ? '<button type="button" class="tab homebtn" data-act="home" title="' + (S.fromAdmin ? 'Back to the admin screen' : 'Back to your meets') + '">&lsaquo; ' + (S.fromAdmin ? 'Admin' : 'My meets') + '</button>' : '';
   var h = '<div class="tabrow">' + homeBtn + base.map(function(t){
     if (t[0] === 'penalty' && !usePZ()) return '<button type="button" class="tab" role="tab" aria-selected="false" aria-disabled="true" disabled title="Turn on Penalty Zone under Race format on the Setup tab">' + t[1] + '</button>';
@@ -5667,7 +5678,7 @@ function timerHTML(){
 }
 function renderView(){
   var html;
-  if (S.tab === 'howto') html = howtoHTML();
+  if (S.tab === 'howto') html = helpHTML();
   else if (S.tab === 'setup') html = setupHTML();
   else if (S.tab === 'recorder') html = recorderHTML();
   else if (S.tab === 'redcards') html = redcardsHTML();
@@ -5676,18 +5687,14 @@ function renderView(){
   else if (S.tab === 'access') html = accessHTML();
   else html = judgeHTML(+S.tab.slice(1));
   setHTML($('#view'), html);
+  if (S.tab === 'howto') helpFilter();
 }
 
-/* ---------- How To ---------- */
-function howtoHTML(){
-  var officialBand = S.official
-    ? '<div class="band off-here"><b>You are officiating as ' + (isPZM(S.official) ? 'the Penalty Zone Manager (PZM)' : jtitle(S.official)) + ' on this device.</b> Your ' + (isPZM(S.official) ? 'tab' : 'sheet') + ' and the races you are on the panel for are open. Use Exit at the top to return to the full app.</div>'
-    : '<div class="band off-here"><b>Officiating on your own device?</b> Scan your QR code, or type your code here.<div class="toolbar"><button class="btn primary" data-act="code-dialog">Enter official code</button></div></div>';
-  return '<div class="howto">' + officialBand +
-    '<h2 class="pg">How this works</h2>' +
-    '<p class="lead">One shared meet. Set it up on the Setup tab, then the Recorder adds the athletes, nine judges record what they see, and the Recorder and Red Cards tabs update as each entry is made.</p>' +
-
-    '<details class="rule"><summary><h3>' + ICON_CHEV + 'Setup<small>Setup tab</small></h3></summary><ul>' +
+/* ---------- Help (the tab id stays 'howto' so saved links and bookmarks keep working) ---------- */
+var HELP_INTRO = '<section id="h-start"><h2>How this works</h2><p>One shared meet. Set it up on the Setup tab, then the Recorder adds the athletes, nine judges record what they see, and the Recorder and Red Cards tabs update as each entry is made.</p></section>';
+function helpSectionsHTML(){
+  return HELP_INTRO +
+    '<section id="h-setup"><h2>Setup</h2><p class="muted help-sub">Setup tab</p><ul>' +
       '<li>The Access tab shows every official\u2019s QR code in one place, so officials can scan their code from one screen or a printed page. When different people take the same position in different races, each name is listed with the races they cover.</li>' +
       '<li>Import meet program, on the Setup tab, adds athletes from a HY-TEK Meet Manager, AthleticNET or DirectAthletics MeetPro file (or pasted text). Choose the events to bring in; with Separate heats by divisions, each event becomes a division and each heat a heat, so several races are set up at once. Nothing is removed, and athletes already listed are skipped.</li>' +
       '<li>Every account starts with a Practice Meet (Test Event) already set up, with every official named, a combined race of 10 athletes, and three divisions of 10 athletes each for separate heats. Use it to practice before building your own meet. Judges 6 to 9, AC1, AC2 and the PZM are named but off; turn one on to use that test official. You can archive it; only an admin can delete it.</li>' +
@@ -5702,28 +5709,28 @@ function howtoHTML(){
       '<li>On the Penalty Zone tab, choose the countdown time for the race: 30 seconds, or 1 to 5 minutes. Athletes appear there when they receive the red card that sends them to the Penalty Zone. Record the time each arrives (the clock button, or type it) to start their countdown, which turns yellow for the last 10 seconds. Checking Penalty Served stops the countdown, records the release time as now, and releases the athlete, all in one step; the clock button is still there for recording a specific release time instead. A PZ marker then appears in the Red Cards column of the Recorder and Red Cards tabs, and DQ is added to it if a later red card disqualifies them.</li>' +
       '<li>The Penalty Zone Board, in its own section on the Penalty Zone tab, is a public, read-only screen for a TV or tablet right at the Penalty Zone: every athlete there now, each in their own card with a live countdown, a Served label once released, or Waiting to arrive before that. No sign-in is needed to view it, and nobody can change anything from it. Scan its QR code or use its link, the same way as the DQ Board.</li>' +
       '<li>Load sample race and Clear all judge entries are at the bottom of the Setup tab.</li>' +
-    '</ul></details>' +
+    '</ul></section>' +
 
-    '<details class="rule"><summary><h3>' + ICON_CHEV + 'Recorder<small>Recorder tab</small></h3></summary><ul>' +
+    '<section id="h-recorder"><h2>Recorder</h2><p class="muted help-sub">Recorder tab</p><ul>' +
       '<li>Enter athlete information on the Recorder tab only. It fills in every other tab.</li>' +
       '<li>Every athlete needs a name and the numbers chosen under Athlete identification on the Setup tab (hip/lane # and/or bib #).</li>' +
       '<li>Paste athlete list, beside Add athlete, also accepts a start list copied from a results website. With a header row, its columns are matched by name rather than by position &mdash; Lane counts the same as Hip, Bib is kept if the website has it, and other columns such as team or seed time are ignored. In a heats meet, it adds to whichever race is currently open, so switch races first to bring in another.</li>' +
       '<li>Use Export PDF on the Recorder, Red Cards or Penalty Zone tabs to keep a copy of the race. The Red cards column marks athletes PZ (penalty served) and DQ. In a heats meet, each export covers the race currently open; switch races to export another. To hand the referee and timing a report of just the DQ&rsquo;d and penalized athletes for sign-off, use Export PDF on the Timer Notification tab instead &mdash; see Timer Notification below.</li>' +
-    '</ul></details>' +
+    '</ul></section>' +
 
-    '<details class="rule"><summary><h3>' + ICON_CHEV + 'Red Cards<small>Red Cards tab</small></h3></summary><ul>' +
+    '<section id="h-redcards"><h2>Red Cards</h2><p class="muted help-sub">Red Cards tab</p><ul>' +
       '<li>Use the Red Cards tab during the meet to monitor the race live: every confirmed red card syncs here from the judges&rsquo; own tabs as soon as they confirm it, so the Recorder can watch it run and confirm the correct marks are showing &mdash; and, in turn, that the same marks are showing correctly on the DQ Board.</li>' +
       '<li>It shows each judge&rsquo;s red card and its time of day for every athlete. Yellow paddles appear only on the Recorder tab. Athletes who reach the Penalty Zone count are marked <b>PZ</b>, and athletes who reach the DQ count are marked <b>DQ</b>.</li>' +
-    '</ul></details>' +
+    '</ul></section>' +
 
-    '<details class="rule"><summary><h3>' + ICON_CHEV + 'Timer Notification<small>Timer Notification tab</small></h3></summary><ul>' +
+    '<section id="h-timer"><h2>Timer Notification</h2><p class="muted help-sub">Timer Notification tab</p><ul>' +
       '<li>Timer Notification is on by default; turn it off under Race format on the Setup tab if the meet does not need it. This is the report to produce for the referee and timing after the race: who was disqualified, and who still owes Penalty Zone time added to their result.</li>' +
       '<li>An athlete is added here automatically &mdash; nothing needs to be entered by hand. An athlete appears once a DQ notification time is entered on Judge 1&rsquo;s (the Chief Judge&rsquo;s), AC1&rsquo;s or AC2&rsquo;s tab, or once Add PZ time is checked for them on the Penalty Zone tab.</li>' +
       '<li>For each athlete listed, choose the Rule # that applies and, if they still owe Penalty Zone time, the PZ time to add. Meet details at the top (date, event, distance, division name, start time) fill in from the Setup tab; fill in whichever are still blank.</li>' +
       '<li>Use Export PDF to produce the Timer DQ &amp; PZ Notification form: every DQ&rsquo;d or penalized athlete with the rule applied and the Penalty Zone time to add, a rules-reference grid, and signature lines for the Referee, Chief Judge and Recorder. Print it, or hand the PDF itself, to the referee for sign-off and to timing so the Penalty Zone time still owed can be applied to each athlete&rsquo;s result. In a heats meet, each export covers the race currently open; switch races to export another.</li>' +
-    '</ul></details>' +
+    '</ul></section>' +
 
-    '<details class="rule"><summary><h3>' + ICON_CHEV + 'Judges<small>Tabs 1 to 9</small></h3></summary><ul>' +
+    '<section id="h-judges"><h2>Judges</h2><p class="muted help-sub">Tabs 1 to 9</p><ul>' +
       '<li>Each judge works only in their own tab.</li>' +
       '<li><span class="sym">&gt;</span> <span class="sym">~</span> Yellow paddle: tap the Yellow &gt; or Yellow ~ button itself &mdash; the symbol is the button &mdash; to record the current time for that paddle immediately. A confirmation popup then shows the call and its time; confirming it locks the call in and sends it to the Recorder. Tap the symbol again to unlock and change it, or to clear it if it has not been confirmed yet.</li>' +
       '<li><span class="sym r">&gt;</span> <span class="sym r">~</span> Red card: tap the &gt; or ~ button itself the same way &mdash; it records the current time immediately, no separate time entry needed. The same confirmation popup appears; confirming locks the card in and sends it to the Recorder. Tap it again (once unlocked) to change it.</li>' +
@@ -5732,9 +5739,9 @@ function howtoHTML(){
       '<li>The symbols are &gt; for bent knee and ~ for loss of contact.</li>' +
       '<li>Judge 1, the Chief Judge, also has a DQ notification field: the time of day an athlete is told they are disqualified and removed from the race.</li>' +
       '<li>AC1 and AC2 are optional extra positions. Turn them on under Judges in this race, and give each a QR code like any judge. For now they only enter DQ notifications. Those appear with the Chief Judge&rsquo;s on every tab and export, marked AC1 or AC2. They are not on the Recorder or Red Cards sheets.</li>' +
-    '</ul></details>' +
+    '</ul></section>' +
 
-    '<details class="rule"><summary><h3>' + ICON_CHEV + 'Divisions and heats<small>Race buttons</small></h3></summary><ul>' +
+    '<section id="h-divisions"><h2>Divisions and heats</h2><p class="muted help-sub">Race buttons</p><ul>' +
       '<li>On the Setup tab, under Race format, choose Separate heats by divisions. Name each division and set how many heats it has.</li>' +
       '<li>Pick a meet type to fill the division-name dropdown with that organization&rsquo;s standard age groups, or leave it unset to type each division&rsquo;s name freely:' +
         '<ul><li><b>AAU Youth</b> &mdash; Girls and Boys, each in 8 &amp; Under, 9, 10, 11, 12, 13, 14, 15-16, 17-18.</li>' +
@@ -5745,9 +5752,9 @@ function howtoHTML(){
       '<li>A row of race buttons appears under the tabs, one for each division and heat. Select one to work in that race. Every race has its own Recorder sheet, Red Cards sheet and a sheet for each judge.</li>' +
       '<li>Judges: choose your race before you record. The race name is shown at the top of your sheet.</li>' +
       '<li>The meet name and date are shared. The recorder, officials, judges, red card counts and athletes are separate for each race. Copy officials and settings from another race to save retyping them.</li>' +
-    '</ul></details>' +
+    '</ul></section>' +
 
-    '<details class="rule"><summary><h3>' + ICON_CHEV + 'Your account and meets<small>My meets</small></h3></summary><ul>' +
+    '<section id="h-account"><h2>Your account and meets</h2><p class="muted help-sub">My meets</p><ul>' +
       '<li>Sign in with an email address, either by an emailed link or by setting a password, then choose Create my account. Your account is tied to your sign-in, and if your organization shares email addresses with this page, yours is shown but never stored.</li>' +
       '<li>Each account sets up its own meets. Only the account that created a meet can change its setup. Use My meets at the left of the tabs to switch meets.</li>' +
       '<li>When you start a new meet, your previous meets are archived, unless you untick that option. Archived meets are read-only, for everyone including officials, and can be exported or restored at any time.</li>' +
@@ -5758,36 +5765,126 @@ function howtoHTML(){
       '<li>An admin can open Admin from My meets to browse every account and see the meets they own. From there, an admin can archive or restore any meet, reset an official&rsquo;s codes on it, and suspend or lift the suspension on an account &mdash; all without needing that account&rsquo;s owner. Open, on a meet, shows it read-only, with the same Export PDF and Export meet data tools its owner has, so an admin can pull a copy of anyone&rsquo;s results without changing anything; a banner marks the view and the back button returns to Admin. Deleting a meet or a login outright is not offered here. The first account ever created becomes an admin automatically, and any admin can make or remove others from that screen.</li>' +
       '<li>Open in support mode, beside Open on a meet, puts that meet on the admin&rsquo;s device live instead &mdash; the same as its own owner has it, not read-only &mdash; so an admin can fix a setup mistake or enter something on an official&rsquo;s behalf. A banner stays up the whole time, with End session to leave; opening and ending a session is logged on that account, visible in its Access and support log beneath its meet list. Leaving for the admin screen without ending the session keeps it open, with a Go to meet button to come back to it.</li>' +
       '<li>Edit name, next to your name on My meets, lets you choose what is shown there instead of whatever your sign-in provided &mdash; useful if it shows an email address or an unfamiliar name. It changes everywhere your name appears, including the admin screen. Clear the box to go back to your sign-in&rsquo;s own name.</li>' +
-    '</ul></details>' +
+    '</ul></section>' +
 
-    '<details class="rule"><summary><h3>' + ICON_CHEV + 'Opening and closing races<small>Recorder tab</small></h3></summary><ul>' +
+    '<section id="h-races"><h2>Opening and closing races</h2><p class="muted help-sub">Recorder tab</p><ul>' +
       '<li>On the Recorder tab, set Race status to Upcoming, Open or Closed. Judges can record only while the race is open.</li>' +
       '<li>On an upcoming or closed race, judge sheets are read-only. Reopen a closed race to make corrections.</li>' +
       '<li>Colors show where each race stands: <span class="lg st-open"><i></i>green is open</span>, <span class="lg st-up"><i></i>blue is upcoming</span>, <span class="lg st-done"><i></i>orange is closed, meaning completed</span>. They appear on the race buttons and in the pill at the top of every tab.</li>' +
-    '</ul></details>' +
+    '</ul></section>' +
 
-    '<details class="rule"><summary><h3>' + ICON_CHEV + 'Your own device<small>QR code</small></h3></summary><ul>' +
+    '<section id="h-device"><h2>Your own device</h2><p class="muted help-sub">QR code</p><ul>' +
       '<li>Each judge tab has a button that shows a QR code for that judge. Scanning it on another device opens that judge&rsquo;s sheet, with every race that judge is officiating.</li>' +
-      '<li>That device then shows only How To and the judge&rsquo;s own sheet, and the race buttons for the races the judge is on the panel for. Use Exit at the top to leave.</li>' +
-      '<li>If the link opens the app but not the sheet, choose Enter official code on the How To tab and type the code shown under the QR code, for example J3-K7QM2X. In an account the code starts with the meet&rsquo;s short code, for example H4T9K-J3-K7QM2X.</li>' +
+      '<li>That device then shows only Help and the judge&rsquo;s own sheet, and the race buttons for the races the judge is on the panel for. Use Exit at the top to leave.</li>' +
+      '<li>If the link opens the app but not the sheet, choose Enter official code on the Help tab and type the code shown under the QR code, for example J3-K7QM2X. In an account the code starts with the meet&rsquo;s short code, for example H4T9K-J3-K7QM2X.</li>' +
       '<li>The Recorder can replace every code under Official codes on the Setup tab. Old codes stop working, including on devices already using one.</li>' +
-    '</ul></details>' +
+    '</ul></section>' +
 
-    '<details class="rule"><summary><h3>' + ICON_CHEV + 'Live updates<small>Top right</small></h3></summary><ul>' +
+    '<section id="h-live"><h2>Live updates</h2><p class="muted help-sub">Top right</p><ul>' +
       '<li>Information from the judges reaches the Recorder immediately, who then communicates with the DQ Board official.</li>' +
       '<li>This removes the need for card runners and speeds up Penalty Zone and DQ decisions for the athletes.</li>' +
       '<li><span class="dot live"></span><b>Live</b> means every open device shares the same meet. <span class="dot"></span><b>This device only</b> means live sync is not available here, so entries stay in this browser.</li>' +
       '<li><span class="dot live"></span><b>View only, live</b> looks the same as Live &mdash; still green, still up to date &mdash; but this device cannot make changes. That is normal for someone just watching the meet, for example on a spare phone, or a parent or coach following along, rather than the judge or Recorder actually entering it.</li>' +
-    '</ul></details>' +
+    '</ul></section>' +
 
-    '<details class="rule"><summary><h3>' + ICON_CHEV + 'FAQ</h3></summary><ul>' +
+    '<section id="h-faq"><h2>FAQ</h2><ul>' +
       '<li><b>Need help, or have a suggestion?</b> Email <a href="mailto:walkjudgeapp@gmail.com">walkjudgeapp@gmail.com</a> for technical support, feature suggestions, or to report an error. Include a screenshot if you can &mdash; it helps a lot.</li>' +
       '<li><b>Will having many judges recording at once slow the app down or cause errors?</b> No. Marking a paddle or card does not save the instant you tap it &mdash; it waits a fraction of a second in case you tap something else, then saves once, so quick, repeated taps do not flood the connection. The number of judges a race walk meet actually uses is well within what this comfortably handles.</li>' +
       '<li><b>What happens if my connection drops while I&rsquo;m recording?</b> The app retries automatically up to two more times &mdash; waiting 0.7 seconds, then 1.4 seconds &mdash; so about 2 seconds pass before it gives up. If it is still failing after that, it tells you to check your connection and try again &mdash; it does not keep retrying by itself once you are back online, so if you see that message, touch the entry again once you have a signal.</li>' +
       '<li><b>What if the same judge&rsquo;s code ends up open on two phones at once?</b> Each save replaces that judge&rsquo;s whole sheet, so the later save can overwrite entries the other phone made. Only one device should record for a given position at a time. If the app notices this happening during an open race, it warns both devices. Penalty Zone is the one exception: more than one device there is expected, so it is never warned about.</li>' +
       '<li><b>Which browser should I use?</b> WalkJudge.com is designed to display and operate properly in Google Chrome. Using the app in any other browser may result in behavior that is not supported or tested to operate optimally.</li>' +
-    '</ul></details>' +
-  '</div>';
+    '</ul></section>';
+}
+var HELP_VIDEOS_URL = 'https://www.youtube.com/playlist?list=PLYjWE4l-PUNA';
+function helpHTML(){
+  var officialBand = S.official
+    ? '<div class="band off-here"><b>You are officiating as ' + (isPZM(S.official) ? 'the Penalty Zone Manager (PZM)' : jtitle(S.official)) + ' on this device.</b> Your ' + (isPZM(S.official) ? 'tab' : 'sheet') + ' and the races you are on the panel for are open. Use Exit at the top to return to the full app.</div>'
+    : '<div class="band off-here"><b>Officiating on your own device?</b> Scan your QR code, or type your code here.<div class="toolbar"><button class="btn primary" data-act="code-dialog">Enter official code</button></div></div>';
+  var secs = helpSectionsHTML(), tmp = document.createElement('div'); tmp.innerHTML = secs;
+  var toc = Array.prototype.map.call(tmp.querySelectorAll('section'), function(x){ return {id:x.id, t:x.querySelector('h2').textContent}; });
+  var startId = S.official ? (isPZM(S.official) ? 'h-setup' : 'h-judges') : '';
+  var lead = startId ? '<div class="tip help-lead">For your role, start with <a href="#' + startId + '" data-act="help-go" data-id="' + startId + '">' + esc(toc.filter(function(x){ return x.id === startId; })[0].t) + '</a>.</div>' : '';
+  return '<div class="help">' + officialBand +
+    '<div class="band help-top"><div class="help-title"><h2 class="pg">Help</h2><span class="muted">How to use every part of Walk Judge</span></div>' +
+    '<div class="help-acts"><input id="helpQ" class="help-q" type="search" placeholder="Search help" autocomplete="off" aria-label="Search help">' +
+    '<a class="btn" id="helpVideos" href="' + HELP_VIDEOS_URL + '" target="_blank" rel="noopener noreferrer" aria-label="Training Videos (opens in a new tab)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#FF0000"/><path d="M10 8.5l5.5 3.5-5.5 3.5z" fill="#FFFFFF"/></svg>Training Videos</a>' +
+    '<button type="button" class="btn primary" id="helpPdfBtn" data-act="help-pdf">Download PDF</button></div>' +
+    '<p class="off-note help-hint" id="helpMsg">The PDF has the same guide for reading offline or printing.</p></div>' +
+    '<div class="help-body"><nav class="help-toc band" aria-label="Help contents"><b>Contents</b><ol>' + toc.map(function(x){ return '<li><a href="#' + x.id + '" data-act="help-go" data-id="' + x.id + '">' + esc(x.t) + '</a></li>'; }).join('') + '</ol></nav>' +
+    '<select class="help-jump" id="helpJump" aria-label="Jump to a section"><option value="">Jump to a section&hellip;</option>' + toc.map(function(x){ return '<option value="' + x.id + '">' + esc(x.t) + '</option>'; }).join('') + '</select>' +
+    '<article class="help-doc band" id="helpDoc">' + lead + secs + '<p class="muted" id="helpNone" hidden></p></article></div></div>';
+}
+// Search: show only the sections that contain every word typed. The text lives in S.helpQ so it survives a re-render.
+function helpFilter(){
+  var doc = document.getElementById('helpDoc'); if (!doc) return;
+  var inp = document.getElementById('helpQ'); if (inp && inp.value !== (S.helpQ || '')) inp.value = S.helpQ || '';
+  var words = (S.helpQ || '').trim().toLowerCase().split(/\s+/).filter(Boolean), shown = 0;
+  Array.prototype.forEach.call(doc.querySelectorAll('section'), function(sec){
+    var hit = !words.length || words.every(function(w){ return sec.textContent.toLowerCase().indexOf(w) >= 0; });
+    sec.hidden = !hit; if (hit) shown++;
+    var a = document.querySelector('.help-toc a[data-id="' + sec.id + '"]'); if (a && a.parentNode) a.parentNode.hidden = !hit;
+  });
+  var lead = doc.querySelector('.help-lead'); if (lead) lead.hidden = !!words.length;
+  var none = document.getElementById('helpNone'); if (none) { none.hidden = !!shown; none.textContent = 'Nothing in the guide matches “' + (S.helpQ || '').trim() + '”.'; }
+}
+function helpGo(id){
+  var el = document.getElementById(id); if (!el) return;
+  if (el.hidden) { S.helpQ = ''; helpFilter(); }
+  el.scrollIntoView({behavior:'smooth', block:'start'});
+}
+// The PDF is drawn from the same text as the page, so the two cannot drift apart.
+function buildHelpPDF(JS){
+  var doc = new JS({unit:'pt', format:'letter'}), W = 612, H = 792, M = 54, CW = W - 2 * M, y = M, LH = 13.5;
+  var tmp = document.createElement('div'); tmp.innerHTML = helpSectionsHTML();
+  function setF(bold, size, c){ doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(c[0], c[1], c[2]); }
+  function room(h){ if (y + h > H - M - 14) { doc.addPage(); y = M; } }
+  function txt(el){ var t = ''; Array.prototype.forEach.call(el.childNodes, function(n){ if (n.nodeType === 3) t += n.textContent; else if (n.nodeType === 1 && !/^(UL|OL)$/.test(n.tagName)) t += txt(n); }); return t; }
+  function clean(t){ return pdfSafe(t.replace(/\s+/g, ' ').trim()); }
+  function para(t, x, w, bold, size, c){ setF(bold, size, c); var lines = doc.splitTextToSize(t, w); lines.forEach(function(l){ room(LH); doc.text(l, x, y + 9); y += LH; }); }
+  function list(ul, depth){
+    Array.prototype.forEach.call(ul.children, function(li){
+      var x = M + 14 + depth * 16, t = clean(txt(li));
+      if (t) {
+        setF(false, 10, PC.ink); var lines = doc.splitTextToSize(t, CW - (x - M) - 4);
+        room(LH);
+        doc.setFillColor(PC.muted[0], PC.muted[1], PC.muted[2]); doc.circle(x - 8, y + 6.2, 1.5, 'F');
+        lines.forEach(function(l, i){ if (i) room(LH); setF(false, 10, PC.ink); doc.text(l, x, y + 9); y += LH; });
+        y += 2.5;
+      }
+      Array.prototype.forEach.call(li.children, function(c){ if (/^(UL|OL)$/.test(c.tagName)) list(c, depth + 1); });
+    });
+  }
+  doc.addImage(LOGO_PNG, 'PNG', M, y, LOGO_W, LOGO_H);
+  setF(true, 20, PC.ink); doc.text('Walk Judge Help', M + LOGO_W + 10, y + 14);
+  setF(false, 10, PC.muted); doc.text('Race Walk Officiating, v' + APP_VERSION + '  |  walkjudge.com', M + LOGO_W + 10, y + 27);
+  y += 44; doc.setDrawColor(PC.line[0], PC.line[1], PC.line[2]); doc.line(M, y, W - M, y); y += 14;
+  Array.prototype.forEach.call(tmp.querySelectorAll('section'), function(sec){
+    room(60);
+    setF(true, 14, PC.ink); doc.text(clean(sec.querySelector('h2').textContent), M, y + 11); y += 20;
+    var sub = sec.querySelector('.help-sub'); if (sub) { para(clean(sub.textContent), M, CW, false, 9, PC.muted); y += 2; }
+    Array.prototype.forEach.call(sec.children, function(c){
+      if (c.tagName === 'P' && c !== sub && !c.classList.contains('help-sub')) { para(clean(txt(c)), M, CW, false, 10, PC.ink); y += 4; }
+      else if (c.tagName === 'UL' || c.tagName === 'OL') list(c, 0);
+    });
+    y += 8;
+  });
+  var n = doc.getNumberOfPages();
+  for (var p = 1; p <= n; p++) { doc.setPage(p); setF(false, 8, PC.muted); doc.text('Walk Judge Help  |  v' + APP_VERSION, M, H - 28); doc.text('Page ' + p + ' of ' + n, W - M, H - 28, {align:'right'}); }
+  return doc;
+}
+async function helpPDF(){
+  var JS;
+  try { JS = await ensurePDF(); }
+  catch (err) { toast('The PDF tool could not load. Check the connection and try again.'); return; }
+  var doc;
+  try { doc = buildHelpPDF(JS); }
+  catch (err) { toast('Could not build the PDF.'); try { console.error(err); } catch (x) {} return; }
+  var name = 'WalkJudge-Help.pdf';
+  try {
+    if (dl) { await dl.save({filename:name, data:doc.output('arraybuffer')}); }
+    else { var a = document.createElement('a'); a.href = URL.createObjectURL(doc.output('blob')); a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(function(){ try { URL.revokeObjectURL(a.href); a.remove(); } catch(e){} }, 1500); }
+    toast('Help PDF saved.');
+  } catch (err) { if (!err || err.code !== 'declined') toast('Could not save the PDF in this view.'); }
 }
 
 /* ---------- Matrix (shared by Recorder and Red Cards) ---------- */
@@ -6228,7 +6325,7 @@ function judgeHTML(n){
     (canTableView(n) && S.tableView
       ? '<div class="jtable" id="jtable">' + judgeTableHTML(n) + '</div>'
       : '<ol class="jlist" id="jlist">' + judgeListHTML(n) + '</ol>') +
-    '<div class="jclear">' + (S.official ? '<button type="button" class="btn howto-link" data-act="tab" data-tab="howto">How To</button>' : '') +
+    '<div class="jclear">' + (S.official ? '<button type="button" class="btn howto-link" data-act="tab" data-tab="howto">Help</button>' : '') +
       '<button class="btn clear-entries" data-act="clear-judge" data-n="' + n + '"' + dis + '>Clear my entries</button></div></div>';
 }
 function qrPanelHTML(n){
@@ -6239,7 +6336,7 @@ function qrPanelHTML(n){
   var link = officialLink(n);
   return h + '<div class="qr-body"><div class="qr-img">' + qrSvg(link, 220) + '</div><div class="qr-info">' +
     '<p class="qr-lead"><b>Scan to officiate as ' + jtitle(n) + (nm ? ', ' + esc(nm) : '') + ', on another device.</b> ' + (isPZM(n) ? 'The Penalty Zone tab opens' : 'Their sheet opens') + ' with every race ' + jtitle(n) + ' is officiating.</p>' +
-    '<p class="qr-code">Code <b>' + esc(officialCode(n)) + '</b><small>If the link opens the app but not this ' + (isPZM(n) ? 'tab' : 'sheet') + ', choose &ldquo;Enter official code&rdquo; on the How To tab and type it.</small></p>' +
+    '<p class="qr-code">Code <b>' + esc(officialCode(n)) + '</b><small>If the link opens the app but not this ' + (isPZM(n) ? 'tab' : 'sheet') + ', choose &ldquo;Enter official code&rdquo; on the Help tab and type it.</small></p>' +
     '<label class="sr" for="qr-link">Link for ' + jtitle(n) + '</label><input id="qr-link" class="qr-link" readonly value="' + esc(link) + '" data-f="qr-link">' +
     '<div class="toolbar"><button type="button" class="btn sm" data-act="qr-copy">Copy link</button></div>' +
     '<p class="qr-note">Anyone who scans this can ' + (isPZM(n) ? 'act' : 'record') + ' as ' + jtitle(n) + '. The Recorder can replace every code under Official codes on the Setup tab.</p>' +
@@ -7805,6 +7902,8 @@ document.addEventListener('click', function(e){
   var act = b.dataset.act;
   switch (act) {
     case 'tab': go(b.dataset.tab); break;
+    case 'help-go': helpGo(b.dataset.id); break;
+    case 'help-pdf': helpPDF(); break;
     case 'dlg-cancel': closeDialog(); break;
     case 'dlg-ok': { var f = dlg && dlg.onOk; var keep = f ? f() === false : false; if (!keep) closeDialog(); break; }
     case 'add-athlete': if (!ro()) addAthlete(true); break;
@@ -8159,6 +8258,7 @@ document.addEventListener('input', function(e){
   var t = e.target;
   if (t.dataset && t.dataset.bind === 'pz') return;              // Penalty Zone times are committed when the box is left
   if (t.id === 'jq') { S.filter = t.value; renderJudgeList(); return; }
+  if (t.id === 'helpQ') { S.helpQ = t.value; helpFilter(); return; }
   if (t.id === 'admin-search') { S.adminSearch = t.value; var ui = captureUI(); render(); restoreUI(ui); return; }
   var b = t.dataset && t.dataset.bind;
   if (!b || (b === 'ent' ? roEnt() : ro())) return;
@@ -8189,6 +8289,7 @@ document.addEventListener('input', function(e){
 });
 
 document.addEventListener('change', function(e){
+  if (e.target && e.target.id === 'helpJump') { var jv = e.target.value; e.target.value = ''; if (jv) helpGo(jv); return; }
   var t = e.target;
   if (t.id === 'imp-file') { importFile(t); return; }
   if (t.id === 'adm-imp-file') { adminImportFile(t); return; }
@@ -8270,8 +8371,8 @@ window.addEventListener('resize', fitGrid);
    Start
    ================================================================ */
 // App version shown in the header, just right of "by WalkJudge.com". Bump this on every push: the build number as a
-// decimal, so build 127 was 1.27, build 128 was 1.28, build 131 was 1.31, build 132 was 1.32, build 133 was 1.33, build 134 was 1.34, build 135 was 1.35, build 136 was 1.36, build 137 was 1.37, build 138 was 1.38, build 139 was 1.39, build 140 was 1.40, build 141 was 1.41, build 142 was 1.42, build 143 is 1.43, build 144 will be 1.44, and so on.
-var APP_VERSION = '1.43';
+// decimal, so build 127 was 1.27, build 128 was 1.28, build 131 was 1.31, build 132 was 1.32, build 133 was 1.33, build 134 was 1.34, build 135 was 1.35, build 136 was 1.36, build 137 was 1.37, build 138 was 1.38, build 139 was 1.39, build 140 was 1.40, build 141 was 1.41, build 142 was 1.42, build 143 was 1.43, build 144 was 1.44, build 145 is 1.45, build 146 will be 1.46, and so on.
+var APP_VERSION = '1.45';
 (function init(){
   var verEl = document.getElementById('appver'); if (verEl) verEl.textContent = 'v' + APP_VERSION;
   var h = ''; try { h = (location.hash || '').slice(1); } catch(e){}
