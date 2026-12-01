@@ -5908,11 +5908,11 @@ function dnItems(aid, own){
   for (var n = NMAIN + 1; n <= NMAIN + NAC; n++) { if (!isActive(n)) continue; var e = getEntry(n, aid); if (e.dn) out.push({who:jtag(n), t:e.dn}); }
   return out;
 }
-function dnText(aid, own){ return dnItems(aid, own).map(function(i){ return i.who ? i.t + ' (' + i.who + ')' : i.t; }).join('; '); }
-function dnCellHTML(items){ return items.map(function(i){ return '<span class="dni">' + (i.who ? '<span class="acm">' + i.who + '</span>' : '') + '<span class="tm">' + esc(i.t) + '</span></span>'; }).join(''); }
+function dnText(aid, own){ return dnItems(aid, own).map(function(i){ var t = fmtEnt(i.t); return i.who ? t + ' (' + i.who + ')' : t; }).join('; '); }
+function dnCellHTML(items){ return items.map(function(i){ return '<span class="dni">' + (i.who ? '<span class="acm">' + i.who + '</span>' : '') + '<span class="tm">' + esc(fmtEnt(i.t)) + '</span></span>'; }).join(''); }
 function acNoteHTML(aid){
   var it = dnItems(aid, null);
-  return it.length ? '<span class="acn" title="DQ notifications entered by the assistant chief judges">' + it.map(function(i){ return '<span class="acnp"><span class="acm">' + i.who + '</span>' + esc(i.t) + '</span>'; }).join(' ') + '</span>' : '';
+  return it.length ? '<span class="acn" title="DQ notifications entered by the assistant chief judges">' + it.map(function(i){ return '<span class="acnp"><span class="acm">' + i.who + '</span>' + esc(fmtEnt(i.t)) + '</span>'; }).join(' ') + '</span>' : '';
 }
 function gridCell(t, e, g, first, aid){
   var v = e[t === 'rc100' ? 'rc' : t], on = v ? (t === 'y1' || t === 'y2' ? 'on-y' : 'on-r') : '', inner = '';
@@ -6004,7 +6004,7 @@ function judgeLines(a, showY){
     if (e.rc) chips += '<span class="pchip r">' + (chief ? 'Last 100m red card ' : 'Red card ') + esc(e.rc) + (e.rt ? ' ' + esc(e.rt) : '') + '</span>';
     if (n === 1 && l100On() && e.lc) chips += '<span class="pchip r">Last 100m red card ' + esc(e.lc) + (e.lt ? ' ' + esc(e.lt) : '') + '</span>';
     else if (e.rt && (showY || chief)) chips += '<span class="pchip t">Time ' + esc(e.rt) + '</span>';
-    if (n === 1) dnItems(a.id, e).forEach(function(it){ chips += '<span class="pchip d">DQ notification ' + esc(it.t) + (it.who ? ' <span class="acm">' + it.who + '</span>' : '') + '</span>'; });
+    if (n === 1) dnItems(a.id, e).forEach(function(it){ chips += '<span class="pchip d">DQ notification ' + esc(fmtEnt(it.t)) + (it.who ? ' <span class="acm">' + it.who + '</span>' : '') + '</span>'; });
     if (chips) out += '<li><span class="jchip" title="' + esc(jlabel(n)) + '">' + n + '</span><span class="jnm">' + esc(jlabel(n)) + '</span>' + chips + '</li>';
   });
   return out ? '<ul class="a-judges">' + out + '</ul>' : '';
@@ -7526,9 +7526,9 @@ function buildPDF(JS, kind, paper){
         } else if (t === 'dn') {
           var its = dnItems(a.id, e);
           box(cx, y, w, RH, its.length ? PC.redSoft : base);
-          if (its.length === 1 && !its[0].who) { setF(true, 8.5, PC.ink); mid(its[0].t, cx + w / 2, cy); }
+          if (its.length === 1 && !its[0].who) { setF(true, 8.5, PC.ink); mid(fmtEnt(its[0].t), cx + w / 2, cy); }
           else if (its.length) {      // more than one, or from an AC: times above, who they came from below (text shrinks to fit the column)
-            var l1 = its.map(function(i){ return i.t; }).join(' '), l2 = its.map(function(i){ return i.who || 'CJ'; }).join(' '), s1 = 7.6, s2 = 6.2;
+            var l1 = its.map(function(i){ return fmtEnt(i.t); }).join(' '), l2 = its.map(function(i){ return i.who || 'CJ'; }).join(' '), s1 = 7.6, s2 = 6.2;
             setF(true, s1, PC.ink); while (s1 > 4.4 && doc.getTextWidth(pdfSafe(l1)) > w - 2) { s1 -= 0.3; setF(true, s1, PC.ink); }
             mid(fit(l1, w - 2), cx + w / 2, cy - 3.4);
             setF(true, s2, PC.muted); while (s2 > 4.0 && doc.getTextWidth(pdfSafe(l2)) > w - 2) { s2 -= 0.3; setF(true, s2, PC.muted); }
@@ -7743,7 +7743,7 @@ function buildTimerPDF(JS){
   var rp = raceParts(S.raceId);
   var eventTxt = ti.event || ev.name, divTxt = ti.divisionName || (rp ? divLabel(rp.d) : '');
 
-  var colW = [(PW - 2 * M) * 0.26, (PW - 2 * M) * 0.15, (PW - 2 * M) * 0.32, (PW - 2 * M) * 0.27];   // Rule # gets the most room: "230.3J - PZ Time Added After Race" is the longest text this column ever shows
+  var colW = [(PW - 2 * M) * 0.25, (PW - 2 * M) * 0.22, (PW - 2 * M) * 0.31, (PW - 2 * M) * 0.22];   // Rule # gets the most room: "230.3J - PZ Time Added After Race" is the longest text this column ever shows
   var xs = [M]; for (var ci = 1; ci < 4; ci++) xs.push(xs[ci - 1] + colW[ci - 1]);
   var LAB = ['Athlete #', 'DQ Notification', 'Rule #', 'PZ Time to be Added'];
 
@@ -7795,8 +7795,12 @@ function buildTimerPDF(JS){
     var cy = y + RH / 2;
     for (var i = 0; i < 4; i++) box(xs[i], y, colW[i], RH, PC.white);
     setF(false, 8.5, PC.ink);
-    left(fit(r.athlete, colW[0] - 8), xs[0] + 4, cy);
-    mid(r.time, xs[1] + colW[1] / 2, cy);
+    var as = 8.5, at = pdfSafe(r.athlete); setF(false, as, PC.ink);
+    while (as > 6.5 && doc.getTextWidth(at) > colW[0] - 8) { as -= 0.25; setF(false, as, PC.ink); }      // a long name and number shrink a little before they are ever cut off
+    left(fit(at, colW[0] - 8), xs[0] + 4, cy); setF(false, 8.5, PC.ink);
+    var ts = 8.5, tt = pdfSafe(r.time); setF(false, ts, PC.ink);
+    while (ts > 5 && doc.getTextWidth(tt) > colW[1] - 8) { ts -= 0.25; setF(false, ts, PC.ink); }      // two assistants' times for one athlete shrink to fit instead of running into the next column
+    mid(fit(tt, colW[1] - 8), xs[1] + colW[1] / 2, cy); setF(false, 8.5, PC.ink);
     left(fit(r.rule, colW[2] - 8), xs[2] + 4, cy);
     mid(fit(r.pz, colW[3] - 8), xs[3] + colW[3] / 2, cy);
   }
@@ -8371,8 +8375,8 @@ window.addEventListener('resize', fitGrid);
    Start
    ================================================================ */
 // App version shown in the header, just right of "by WalkJudge.com". Bump this on every push: the build number as a
-// decimal, so build 127 was 1.27, build 128 was 1.28, build 131 was 1.31, build 132 was 1.32, build 133 was 1.33, build 134 was 1.34, build 135 was 1.35, build 136 was 1.36, build 137 was 1.37, build 138 was 1.38, build 139 was 1.39, build 140 was 1.40, build 141 was 1.41, build 142 was 1.42, build 143 was 1.43, build 144 was 1.44, build 145 is 1.45, build 146 will be 1.46, and so on.
-var APP_VERSION = '1.45';
+// decimal, so build 127 was 1.27, build 128 was 1.28, build 131 was 1.31, build 132 was 1.32, build 133 was 1.33, build 134 was 1.34, build 135 was 1.35, build 136 was 1.36, build 137 was 1.37, build 138 was 1.38, build 139 was 1.39, build 140 was 1.40, build 141 was 1.41, build 142 was 1.42, build 143 was 1.43, build 144 was 1.44, build 145 was 1.45, build 146 is 1.46, build 147 will be 1.47, and so on.
+var APP_VERSION = '1.46';
 (function init(){
   var verEl = document.getElementById('appver'); if (verEl) verEl.textContent = 'v' + APP_VERSION;
   var h = ''; try { h = (location.hash || '').slice(1); } catch(e){}
