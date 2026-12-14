@@ -5575,6 +5575,7 @@ function penaltyHTML(){
     '<p class="rf-note">' + (sel ? 'Arrivals start a ' + pzLabel(sel) + ' countdown. One already counting down keeps its length.' : 'Choose a countdown time. Arrivals cannot be recorded until you do.') + (canOp && !raceOpen() ? ' Arrivals can be recorded once the race is open.' : '') + '</p></div>';
   var g = pzGroups(pzAthletes());
   if (dl) h += '<div class="toolbar noprint"><span class="sp"></span><button class="btn" data-act="pdf" data-k="pz">Export PDF</button></div>';
+  else if (noDlNote()) h += '<div class="toolbar noprint"><span class="sp"></span>' + noDlNote() + '</div>';
   h += g.todo.length + g.served.length + g.dq.length
     ? pzSection('Waiting or serving', g.todo, sel, canStart) + pzSection('Served', g.served, sel, canStart) + pzSection('Disqualified before serving', g.dq, sel, canStart)
     : '<p class="off-note">No athletes are in the Penalty Zone yet.</p>';
@@ -5715,7 +5716,7 @@ function helpSectionsHTML(){
       '<li>Enter athlete information on the Recorder tab only. It fills in every other tab.</li>' +
       '<li>Every athlete needs a name and the numbers chosen under Athlete identification on the Setup tab (hip/lane # and/or bib #).</li>' +
       '<li>Paste athlete list, beside Add athlete, also accepts a start list copied from a results website. With a header row, its columns are matched by name rather than by position &mdash; Lane counts the same as Hip, Bib is kept if the website has it, and other columns such as team or seed time are ignored. In a heats meet, it adds to whichever race is currently open, so switch races first to bring in another.</li>' +
-      '<li>Use Export PDF on the Recorder, Red Cards or Penalty Zone tabs to keep a copy of the race. The Red cards column marks athletes PZ (penalty served) and DQ. In a heats meet, each export covers the race currently open; switch races to export another. To hand the referee and timing a report of just the DQ&rsquo;d and penalized athletes for sign-off, use Export PDF on the Timer Notification tab instead &mdash; see Timer Notification below.</li>' +
+      '<li>Export PDF on the Recorder tab offers two formats, both US Letter landscape. The WMA Summary Sheet is the World Masters Athletics Judging Summary Sheet (Race Walking): the athlete number in large type with the name above the row, a column for each judge assigned in Setup, the Chief Judge and DQ Notification times, per-athlete check tallies, and CHECK PAGE and CHECK TOTAL rows for each judge. The WA/USA Summary Sheet is the standard Race Walking Judging Summary Sheet: the Chief Judge, date, start time and competition at the top, one set of columns for each judge assigned in Setup, all on the same page (up to nine; a supervisory Chief Judge and any judge not assigned get no column), each with the judge\'s name and number over their yellow paddles and red card time with its mark, the Penalty Zone, Chief Judge last 100m, Check and DQ Notification columns on the right, ten athletes to a page, a Totals row under the last athlete (each judge\'s yellow paddles and red cards by type, as on the Recorder tab), and the signature boxes at the bottom. Use Export PDF on the Red Cards or Penalty Zone tabs, or here, to keep a copy of the race. The Red cards column marks athletes PZ (penalty served) and DQ. In a heats meet, each export covers the race currently open; switch races to export another. To hand the referee and timing a report of just the DQ&rsquo;d and penalized athletes for sign-off, use Export PDF on the Timer Notification tab instead &mdash; see Timer Notification below.</li>' +
     '</ul></section>' +
 
     '<section id="h-redcards"><h2>Red Cards</h2><p class="muted help-sub">Red Cards tab</p><ul>' +
@@ -6160,7 +6161,7 @@ function recorderHTML(){
     '<button class="btn primary" data-act="add-athlete"' + dis + '>Add athlete</button>' +
     '<button class="btn" data-act="paste"' + dis + '>Paste athlete list</button>' +
     '<span class="sp"></span>' +
-    (dl ? '<button class="btn" data-act="pdf" data-k="rec">Export PDF</button>' : '') +   // Export CSV is hidden for now (not the exportCSV() function or its handler, just this button) -- not used often enough currently to keep visible, but kept easy to bring back
+    (dl ? '<button class="btn" data-act="pdf" data-k="rec">Export PDF</button>' : noDlNote()) +   // Export CSV is hidden for now (not the exportCSV() function or its handler, just this button) -- not used often enough currently to keep visible, but kept easy to bring back
   '</div>' +
   '<p class="warn noprint" id="warn"' + (inc ? '' : ' hidden') + '>' + warnText(inc) + '</p>' +
   (S.narrow ? totalsSummaryHTML() + recorderCardsHTML(rows)
@@ -6303,7 +6304,7 @@ function redcardsHTML(){
     '<button class="btn" data-act="rc-sort" data-v="cards" aria-pressed="' + (S.rcSort === 'cards') + '">Most red cards first</button>' +
     '<button class="btn" data-act="rc-only" aria-pressed="' + S.rcOnly + '">Only athletes with red cards</button>' +
     '<span class="sp"></span>' +
-    (dl ? '<button class="btn" data-act="pdf" data-k="rc">Export PDF</button>' : '') +   // Export CSV is hidden for now, same as on Recorder -- see the note there
+    (dl ? '<button class="btn" data-act="pdf" data-k="rc">Export PDF</button>' : noDlNote()) +   // Export CSV is hidden for now, same as on Recorder -- see the note there
   '</div>' +
   (S.narrow ? redcardsCardsHTML(shown, msg) : matrixHTML('rc', shown, msg));
 }
@@ -7854,13 +7855,379 @@ function buildTimerPDF(JS){
   return doc;
 }
 
+/* ---------- Recorder PDF: the standard "Race Walking Judging Summary Sheet" ----------
+   US Letter, landscape. Ten athletes to a page, as on the printed sheet, with each athlete's row split in two lines wherever the
+   sheet splits it (a judge's Time over RC, Penalty Zone Enter over Exit, Chief Judge DQ Time over the red card, DQ Notification
+   Time over Rule). The grid below is measured on the sheet itself (px); X() and Y() scale it to the page. Judges 1 to 7 fill the
+   seven judge columns, numbered as on the sheet; judges 8 and up (the app allows nine) go on continuation pages of the same form. */
+function buildRecorderFormPDF(JS){
+  var ev = S.event, ti = ev.timerInfo || blankTimerInfo();
+  var PW = 792, PH = 612, F = 0.883, OX = (PW - 846 * F) / 2, OY = (PH - 643 * F) / 2 - 3;
+  var doc = new JS({orientation:'landscape', unit:'pt', format:[PW, PH], compress:true});
+  var evName = pdfSafe(ev.name);
+  doc.setProperties({title:'Race Walk Officiating - Judging Summary Sheet' + (evName ? ' - ' + evName : '') + (inHeats() ? ' - ' + pdfSafe(raceLabel(S.raceId)) : ''), creator:'Race Walk Officiating'});
+  var GREY = [232, 235, 238], HEAD = [243, 245, 247];
+  function X(p){ return OX + (p - 20) * F; }
+  function Y(p){ return OY + (p - 24) * F; }
+  function setF(bold, size, c){ doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(c[0], c[1], c[2]); }
+  function rect(x1, y1, x2, y2, fill, lw){
+    doc.setLineWidth(lw || 0.5); doc.setDrawColor(PC.ink[0], PC.ink[1], PC.ink[2]);
+    if (fill) { doc.setFillColor(fill[0], fill[1], fill[2]); doc.rect(X(x1), Y(y1), (x2 - x1) * F, (y2 - y1) * F, 'FD'); }
+    else doc.rect(X(x1), Y(y1), (x2 - x1) * F, (y2 - y1) * F, 'S');
+  }
+  function line(x1, y1, x2, y2, lw){ doc.setLineWidth(lw || 0.5); doc.setDrawColor(PC.ink[0], PC.ink[1], PC.ink[2]); doc.line(X(x1), Y(y1), X(x2), Y(y2)); }
+  function text(t, x, y, size, bold, c, align){ if (t === '' || t == null) return; setF(bold, size, c || PC.ink); doc.text(pdfSafe(t), X(x), Y(y), {align:align || 'center', baseline:'middle'}); }
+  // Text that shrinks (down to minSize) to fit a width given in sheet px.
+  function fit(t, x, y, wpx, size, bold, c, minSize, align){
+    t = pdfSafe(t); if (!t) return;
+    var s = size; setF(bold, s, c || PC.ink);
+    while (s > (minSize || 4.5) && doc.getTextWidth(t) > wpx * F) { s -= 0.25; setF(bold, s, c || PC.ink); }
+    if (doc.getTextWidth(t) > wpx * F) { while (t.length > 1 && doc.getTextWidth(t + '...') > wpx * F) t = t.slice(0, -1); t += '...'; }
+    doc.text(t, X(x), Y(y), {align:align || 'center', baseline:'middle'});
+  }
+  // Wrapped text centered in a box (sheet px), at most maxLines lines.
+  function wrap(t, x1, y1, x2, y2, size, bold, c, maxLines, align){
+    if (!t) return; setF(bold, size, c || PC.ink);
+    var lines = []; String(t).split('\n').forEach(function(part){ if (part) lines = lines.concat(doc.splitTextToSize(pdfSafe(part), (x2 - x1 - 4) * F)); });
+    if (!lines.length) return;
+    if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = lines[maxLines - 1].replace(/.{0,2}$/, '...'); }
+    var lh = size * 1.18, tot = lines.length * lh, top = Y((y1 + y2) / 2) - tot / 2 + lh / 2;
+    lines.forEach(function(l, i){ doc.text(l, align === 'left' ? X(x1 + 3) : X((x1 + x2) / 2), top + i * lh, {align:align === 'left' ? 'left' : 'center', baseline:'middle'}); });
+  }
+  function chip(sym, cx, cy){
+    doc.setFillColor(PC.red[0], PC.red[1], PC.red[2]); doc.roundedRect(X(cx) - 6, Y(cy) - 5, 12, 10, 2, 2, 'F');
+    setF(true, 8, PC.white); doc.text(pdfSafe(sym), X(cx), Y(cy) + 0.3, {align:'center', baseline:'middle'});
+  }
+
+  // ----- grid (sheet px)
+  var L = 20, R = 866, T = 24, B = 667, HB = 188, RH = 44.7, NROW = 10, FOOT = HB + RH * NROW;     // FOOT is the bottom of the athlete rows
+  var JL = 104;                                                    // judge slots start at JL: ~ | > | Time-RC
+  var PZ = [678, 713], CJ = [713, 749], CK = [749, 773, 797, 821], DQ = [821, 866];
+  var SIG = [[L, 212, 'Recorder Signature/#:'], [212, 432, 'Chief Judge Signature/#:'], [432, 597, 'CJAssistants Name:'], [597, 797, 'Referee Signature/#:']];
+
+  var act = activeList();
+  var athletes = ev.athletes, nPagesPerSet = Math.max(1, Math.ceil((athletes.length + 1) / NROW));   // +1: the Totals row after the last athlete
+  // One column per judge the setup assigned (active, and not the supervisory Chief Judge), all on the same page; the slots share the width between JL and the Penalty Zone column.
+  var JU = act.filter(function(n){ return n <= NMAIN && !chiefSheet(n); });
+  var sets = [JU], NJS = Math.max(1, JU.length), JW = (PZ[0] - JL) / NJS, SUB = [JW * 0.317, JW * 0.317, JW * 0.366];
+
+  var chiefName = ev.judges[0] ? ev.judges[0].name : '', chiefCert = ev.judges[0] ? ev.judges[0].cert : '';
+  var asst = acList().map(function(n){ var j = ev.judges[n - 1] || {}; return (j.name || jtitle(n)) + (j.cert ? ' (' + j.cert + ')' : ''); });
+  var compTxt = (ev.name || '') + (inHeats() ? ' - ' + raceLabel(S.raceId) : '') + (ev.distance ? ' - ' + ev.distance : '');
+
+  function slotJudge(set, k){ return set[k] || 0; }       // the judge number shown in column k of this page set (0 = unused)
+  function judgeUsed(n){ return n > 0 && isActive(n) && !chiefSheet(n); }
+
+  // Totals row: each judge's yellow paddles and red cards by type, as on the Recorder tab, plus the Check and Chief Judge columns
+  function drawTotalsRow(set, y0, y1, ym){
+    rect(L, y0, JL, y1, HEAD, 0.5); text('Totals', L + 6, (y0 + y1) / 2, 8, true, PC.ink, 'left');
+    function two(g, t, x1, x2){ setF(true, 6.8, g ? PC.red : PC.muted); doc.text(pdfSafe('> ' + g), X((x1 + x2) / 2), Y(y0 + RH * 0.3), {align:'center', baseline:'middle'}); setF(true, 6.8, t ? PC.red : PC.muted); doc.text(pdfSafe('~ ' + t), X((x1 + x2) / 2), Y(y0 + RH * 0.7), {align:'center', baseline:'middle'}); }
+    for (var k = 0; k < NJS; k++) {
+      var n = slotJudge(set, k), x0 = JL + JW * k, xa = x0 + SUB[0], xb = xa + SUB[1], xc = x0 + JW, on = judgeUsed(n), t = on ? judgeTotals(n) : null;
+      rect(x0, y0, xa, y1, on ? HEAD : GREY, 0.5); rect(xa, y0, xb, y1, on ? HEAD : GREY, 0.5); rect(xb, y0, xc, y1, on ? HEAD : GREY, 0.5);
+      if (!on) continue;
+      text(String(t.y2), (x0 + xa) / 2, ym, 8, true, t.y2 ? PC.ink : PC.muted); text(String(t.y1), (xa + xb) / 2, ym, 8, true, t.y1 ? PC.ink : PC.muted);
+      two(t.gt, t.tl, xb, xc);
+    }
+    var ty1 = 0, ty2 = 0, trc = 0;
+    athletes.forEach(function(a){ act.forEach(function(nn){ if (chiefSheet(nn)) return; var ee = getEntry(nn, a.id); if (ee.y1) ty1++; if (ee.y2) ty2++; }); trc += redCount(a.id); });
+    var ct = judgeTotals(1), sup = isSupervisory(), cg = sup ? ct.gt : ct.lgt, cl = sup ? ct.tl : ct.ltl, cOn = sup || l100On();
+    rect(PZ[0], y0, PZ[1], y1, HEAD, 0.5);
+    rect(CJ[0], y0, CJ[1], y1, HEAD, 0.5); if (cOn) two(cg, cl, CJ[0], CJ[1]);
+    rect(CK[0], y0, CK[1], y1, HEAD, 0.5); rect(CK[1], y0, CK[2], y1, HEAD, 0.5); rect(CK[2], y0, CK[3], y1, HEAD, 0.5);
+    text(String(ty2), (CK[0] + CK[1]) / 2, ym, 8, true, ty2 ? PC.ink : PC.muted); text(String(ty1), (CK[1] + CK[2]) / 2, ym, 8, true, ty1 ? PC.ink : PC.muted); text(String(trc), (CK[2] + CK[3]) / 2, ym, 8, true, trc ? PC.ink : PC.muted);
+    rect(DQ[0], y0, DQ[1], y1, HEAD, 0.5);
+  }
+
+  function drawPage(si, pi, pageNo){
+    var set = sets[si], first = si === 0, rows = athletes.slice(pi * NROW, pi * NROW + NROW);
+    // ----- title block
+    rect(L, T, 185, 93, null, 1.2);
+    doc.addImage(LOGO_PNG, 'PNG', X(30), Y(34), LOGO_W * 1.25, LOGO_H * 1.25);
+    text('Race Walk Officiating', 84, 44, 7.6, true, PC.ink, 'left'); text('by WalkJudge.com', 84, 56, 6.4, false, PC.muted, 'left');
+    rect(185, T, 678, 58, null, 1.2);
+    text('RACE WALKING JUDGING SUMMARY SHEET', 431, first ? 41 : 37, 13.5, true);
+    if (!first) text('Continuation: judges ' + set.filter(function(n){ return judgeUsed(n); }).join(', '), 431, 51, 7, true, PC.muted);
+    rect(678, T, R, 38, HEAD, 1.2); text('CHIEF JUDGE', 772, 31, 7.2, true);
+    rect(678, 38, R, 58, null, 1.2); fit((chiefName || '') + (chiefCert ? '  ' + chiefCert : ''), 772, 48, 180, 8.5, false, PC.ink, 5);
+    rect(185, 58, 295, 72, HEAD, 1.0); rect(295, 58, 377, 72, HEAD, 1.0); rect(377, 58, R, 72, HEAD, 1.0);
+    text('DATE', 240, 65, 7, true); text('START TIME', 336, 65, 7, true); text('COMPETITION / DISTANCE', 621, 65, 7, true);
+    rect(185, 72, 295, 93, null, 1.0); rect(295, 72, 377, 93, null, 1.0); rect(377, 72, R, 93, null, 1.0);
+    fit(ev.date ? fmtDate(ev.date) : '', 240, 83, 104, 8.5, false, PC.ink, 5);
+    fit(ti.startTime ? fmtEnt(ti.startTime) : '', 336, 83, 76, 8.5, false, PC.ink, 5);
+    fit(compTxt, 383, 83, 478, 8.5, false, PC.ink, 5, 'left');
+
+    // ----- column headings
+    rect(L, 93, JL, 160, HEAD, 1.0); wrap('Judge’s Name & Official #', L, 93, JL, 160, 7.4, true, PC.ink, 4);
+    rect(L, 160, JL, HB, HEAD, 1.0); text('Athlete', 62, 168, 8, true); text('ID #', 62, 181, 8, true);
+    for (var k = 0; k < NJS; k++) {
+      var n = slotJudge(set, k), x0 = JL + JW * k, x1 = x0 + SUB[0], x2 = x1 + SUB[1], x3 = x0 + JW, used = judgeUsed(n);
+      rect(x0, 93, x3, 148, null, 1.0);
+      if (n) { var jj = ev.judges[n - 1] || {}; wrap((jj.name || '') + (jj.cert ? '\n' + jj.cert : ''), x0, 93, x3, 148, 6.8, false, PC.ink, 4); }
+      rect(x0, 148, x3, 160, HEAD, 1.0); text(n ? String(n) : '', x0 + JW / 2, 154.5, 10, true);
+      rect(x0, 160, x2, 173, HEAD, 0.8); rect(x2, 160, x3, 173, HEAD, 0.8);
+      fit('Yellow Paddle', (x0 + x2) / 2, 166.5, SUB[0] + SUB[1] - 3, 5.6, true, PC.ink, 3.6); text('Time', (x2 + x3) / 2, 166.5, 5.6, true);
+      rect(x0, 173, x1, HB, HEAD, 0.8); rect(x1, 173, x2, HB, HEAD, 0.8); rect(x2, 173, x3, HB, HEAD, 0.8);
+      text('~', (x0 + x1) / 2, 181, 8, true); text('>', (x1 + x2) / 2, 181, 8, true); text('RC', (x2 + x3) / 2, 181, 6.8, true);
+    }
+    rect(PZ[0], 93, PZ[1], 160, HEAD, 1.0); wrap('Penalty Zone', PZ[0], 93, PZ[1], 160, 6.8, true, PC.ink, 3);
+    rect(PZ[0], 160, PZ[1], HB, HEAD, 1.0); text('Enter', (PZ[0] + PZ[1]) / 2, 167, 5.8, true); text('Exit', (PZ[0] + PZ[1]) / 2, 181, 5.8, true);
+    rect(CJ[0], 93, CJ[1], 160, HEAD, 1.0); wrap('Chief Judge DQ', CJ[0], 93, CJ[1], 150, 6.8, true, PC.ink, 3); text('L100m', (CJ[0] + CJ[1]) / 2, 154, 5.8, true);
+    rect(CJ[0], 160, CJ[1], HB, HEAD, 1.0); text('Time', (CJ[0] + CJ[1]) / 2, 167, 5.8, true); text('R 230.3f', (CJ[0] + CJ[1]) / 2, 181, 5.4, true);
+    rect(CK[0], 93, CK[3], 115, HEAD, 1.0); text('CHECK', (CK[0] + CK[3]) / 2, 104, 6.6, true);
+    rect(CK[0], 115, CK[2], 160, HEAD, 1.0); wrap('Yellow Paddles', CK[0], 115, CK[2], 160, 5.8, true, PC.ink, 2);
+    rect(CK[2], 115, CK[3], 160, HEAD, 1.0); wrap('Red Cards', CK[2], 115, CK[3], 160, 5.8, true, PC.ink, 2);
+    rect(CK[0], 160, CK[1], HB, HEAD, 1.0); rect(CK[1], 160, CK[2], HB, HEAD, 1.0); rect(CK[2], 160, CK[3], HB, HEAD, 1.0);
+    text('~', (CK[0] + CK[1]) / 2, 174, 8, true); text('>', (CK[1] + CK[2]) / 2, 174, 8, true); text('RC', (CK[2] + CK[3]) / 2, 174, 6.8, true);
+    rect(DQ[0], 93, DQ[1], 160, HEAD, 1.0); text('DQ', (DQ[0] + DQ[1]) / 2, 103, 8.5, true); wrap('Notification or PZ Time Added', DQ[0], 108, DQ[1], 158, 5.2, true, PC.ink, 4);
+    rect(DQ[0], 160, DQ[1], HB, HEAD, 1.0); text('Time', (DQ[0] + DQ[1]) / 2, 167, 5.8, true); text('Rule', (DQ[0] + DQ[1]) / 2, 181, 5.8, true);
+
+    // ----- athlete rows
+    for (var r = 0; r < NROW; r++) {
+      var a = rows[r], y0 = HB + RH * r, y1 = y0 + RH, ym = y0 + RH / 2;
+      if (pi * NROW + r === athletes.length) { drawTotalsRow(set, y0, y1, ym); continue; }      // the Totals row, like the Recorder tab's
+      rect(L, y0, JL, y1, null, 0.5);
+      if (a) {
+        var ids = [useHip() && a.hip ? 'Hip ' + a.hip : '', useBib() && a.bib ? 'Bib ' + a.bib : ''].filter(Boolean).join('  ');
+        var rc = redCount(a.id), st = status(rc, a.id);
+        fit(ids, L + 3, y0 + 9, 62, 7.2, true, PC.ink, 5, 'left');
+        wrap(a.name || '', L, y0 + 15, JL, y1 - 1, 7, false, PC.ink, 2, 'left');
+        if (st === 'dq') { setF(true, 6.2, PC.red); doc.text('DQ', X(JL - 3), Y(y0 + 9), {align:'right', baseline:'middle'}); }
+        else if (st === 'pit') { setF(true, 6.2, PC.muted); doc.text('PZ', X(JL - 3), Y(y0 + 9), {align:'right', baseline:'middle'}); }
+      }
+      for (var k2 = 0; k2 < NJS; k2++) {
+        var n2 = slotJudge(set, k2), x0b = JL + JW * k2, xa = x0b + SUB[0], xb = xa + SUB[1], xc = x0b + JW, ok = a && judgeUsed(n2);
+        var off = !judgeUsed(n2), e = ok ? getEntry(n2, a.id) : BLANK;
+        rect(x0b, y0, xa, y1, off ? GREY : (e.y2 ? PC.yelSoft : null), 0.5);
+        rect(xa, y0, xb, y1, off ? GREY : (e.y1 ? PC.yelSoft : null), 0.5);
+        rect(xb, y0, xc, ym, off ? GREY : (e.rt ? PC.redSoft : null), 0.5); rect(xb, ym, xc, y1, off ? GREY : (e.rc ? PC.redSoft : null), 0.5);
+        if (ok) {
+          if (e.y2) fit(e.y2, (x0b + xa) / 2, ym, SUB[0] - 2, 6.6, true, PC.yelInk, 4.2);
+          if (e.y1) fit(e.y1, (xa + xb) / 2, ym, SUB[1] - 2, 6.6, true, PC.yelInk, 4.2);
+          if (e.rt) fit(e.rt, (xb + xc) / 2, (y0 + ym) / 2, SUB[2] - 2, 7, true, PC.ink, 4.2);
+          if (e.rc) chip(e.rc, (xb + xc) / 2, (ym + y1) / 2);
+        }
+      }
+      // the right-hand columns are filled on the first set of pages only
+      var fillR = a && first, ch = fillR ? chiefL100(a.id) : '', ce = fillR ? getEntry(1, a.id) : BLANK, pzE = fillR && usePZ() ? getEntry(PZM, a.id) : BLANK;
+      var cht = fillR && ch ? (isSupervisory() ? ce.rt : ce.lt) : '';
+      var greyR = !first;
+      rect(PZ[0], y0, PZ[1], ym, greyR ? GREY : null, 0.5); rect(PZ[0], ym, PZ[1], y1, greyR ? GREY : null, 0.5);
+      if (fillR && +pzE.pza) fit(pzClock(+pzE.pza), (PZ[0] + PZ[1]) / 2, (y0 + ym) / 2, PZ[1] - PZ[0] - 2, 6, true, PC.ink, 4);
+      if (fillR && +pzE.pzr) fit(pzClock(+pzE.pzr), (PZ[0] + PZ[1]) / 2, (ym + y1) / 2, PZ[1] - PZ[0] - 2, 6, true, PC.ink, 4);
+      rect(CJ[0], y0, CJ[1], ym, greyR ? GREY : (ch ? PC.redSoft : null), 0.5); rect(CJ[0], ym, CJ[1], y1, greyR ? GREY : (ch ? PC.redSoft : null), 0.5);
+      if (ch) { if (cht) fit(cht, (CJ[0] + CJ[1]) / 2, (y0 + ym) / 2, CJ[1] - CJ[0] - 2, 7, true, PC.ink, 4.2); chip(ch, (CJ[0] + CJ[1]) / 2, (ym + y1) / 2); }
+      // CHECK: the tallies for the Chief Judge to check against the judges' columns
+      var ty1 = 0, ty2 = 0;
+      if (fillR) act.forEach(function(nn){ if (chiefSheet(nn)) return; var ee = getEntry(nn, a.id); if (ee.y1) ty1++; if (ee.y2) ty2++; });
+      var trc = fillR ? redCount(a.id) : 0;
+      rect(CK[0], y0, CK[1], y1, greyR ? GREY : null, 0.5); rect(CK[1], y0, CK[2], y1, greyR ? GREY : null, 0.5); rect(CK[2], y0, CK[3], y1, greyR ? GREY : null, 0.5);
+      if (ty2) text(String(ty2), (CK[0] + CK[1]) / 2, (y0 + y1) / 2, 8, true);
+      if (ty1) text(String(ty1), (CK[1] + CK[2]) / 2, (y0 + y1) / 2, 8, true);
+      if (trc) text(String(trc), (CK[2] + CK[3]) / 2, (y0 + y1) / 2, 8, true);
+      // DQ notification (Chief Judge's own and the assistants'), with the rule applied below it once the Timer Notification tab has one
+      var its = fillR ? dnItems(a.id, ce) : [], te = fillR ? getTimerEntry(a.id) : null, rd = te && te.rule !== '' ? RULES_REF[+te.rule] : null;
+      rect(DQ[0], y0, DQ[1], ym, greyR ? GREY : (its.length ? PC.redSoft : null), 0.5); rect(DQ[0], ym, DQ[1], y1, greyR ? GREY : (rd ? PC.redSoft : null), 0.5);
+      var dcx = (DQ[0] + DQ[1]) / 2, dw = DQ[1] - DQ[0] - 2;
+      if (its.length === 1) fit(fmtEnt(its[0].t) + (its[0].who ? ' ' + its[0].who : ''), dcx, (y0 + ym) / 2, dw, 6.8, true, PC.ink, 4);
+      else if (its.length > 1) its.slice(0, 2).forEach(function(i, ix){ fit(fmtEnt(i.t) + (i.who ? ' ' + i.who : ''), dcx, y0 + 6.2 + ix * 8.4, dw, 5.8, true, PC.ink, 3.8); });
+      else if (te && +te.pzAdd) fit('PZ +' + (+te.pzAdd < 60 ? te.pzAdd + 's' : (+te.pzAdd / 60) + 'm'), dcx, (y0 + ym) / 2, dw, 6.4, true, PC.ink, 4);
+      if (rd) fit(rd[0], dcx, (ym + y1) / 2, dw - 3, 6.2, true, PC.ink, 3.4);
+      // the thin dividers inside a split cell are the rect edges above; nothing more to draw
+    }
+    // heavier verticals between judge slots and around the right-hand block
+    for (var k3 = 0; k3 <= NJS; k3++) line(JL + JW * k3, 93, JL + JW * k3, FOOT, 1.0);
+    [PZ[0], CJ[0], CK[0], DQ[0], R].forEach(function(px){ line(px, 93, px, FOOT, 1.0); });
+    line(L, HB, R, HB, 1.4); line(L, FOOT, R, FOOT, 1.4);
+    rect(L, T, R, FOOT, null, 1.8);
+
+    // ----- footer: signatures and page number
+    SIG.forEach(function(s){ rect(s[0], FOOT, s[1], B, null, 0.8); text(s[2], s[0] + 3, FOOT + 6, 6.2, false, PC.ink, 'left'); });
+    rect(797, FOOT, R, B, null, 0.8);
+    text('Page ___ of ___', 831, FOOT + 22, 7, true);
+    var recN = (ev.recorder || '') + (ev.recorderCert ? ' ' + ev.recorderCert : '');
+    fit(recN, 209, B - 5, 150, 6.2, false, PC.muted, 4.5, 'right');
+    fit((chiefName || '') + (chiefCert ? ' ' + chiefCert : ''), 429, B - 5, 150, 6.2, false, PC.muted, 4.5, 'right');
+    wrap(asst.join(';  '), 432, FOOT + 8, 597, B, 6.4, false, PC.ink, 3, 'left');
+    setF(false, 5.8, PC.muted); doc.text('Race Walk Officiating by WalkJudge.com  |  v' + APP_VERSION + '  |  ' + pdfSafe(new Date().toLocaleString()), X(L), Y(B) + 8, {baseline:'middle'});
+  }
+
+  var pageNo = 0, total = sets.length * nPagesPerSet;
+  sets.forEach(function(set, si){ for (var pi = 0; pi < nPagesPerSet; pi++) { if (pageNo) doc.addPage([PW, PH], 'landscape'); pageNo++; drawPage(si, pi, pageNo); } });
+  for (var p = 1; p <= total; p++) {
+    doc.setPage(p);
+    doc.setFillColor(255, 255, 255); doc.rect(X(797) + 1, Y(FOOT) + 14, (R - 797) * F - 2, 12, 'F');
+    text('Page ' + p + ' of ' + total, 831, FOOT + 22, 7, true);
+  }
+  return doc;
+}
+
+function buildRecorderWMAPDF(JS){
+  var ev = S.event, ti = ev.timerInfo || blankTimerInfo();
+  var PW = 792, PH = 612, F = 0.85, OX = (PW - 866 * F) / 2, OY = (PH - 670 * F) / 2;
+  var doc = new JS({orientation:'landscape', unit:'pt', format:[PW, PH], compress:true});
+  var evName = pdfSafe(ev.name);
+  doc.setProperties({title:'Race Walk Officiating - Judging Summary Sheet (WMA)' + (evName ? ' - ' + evName : '') + (inHeats() ? ' - ' + pdfSafe(raceLabel(S.raceId)) : ''), creator:'Race Walk Officiating'});
+  var GREY = [232, 235, 238], HEAD = [243, 245, 247];
+  function X(p){ return OX + (p - 10) * F; }
+  function Y(p){ return OY + (p - 10) * F; }
+  function setF(bold, size, c){ doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(c[0], c[1], c[2]); }
+  function rect(x1, y1, x2, y2, fill, lw){
+    doc.setLineWidth(lw || 0.5); doc.setDrawColor(PC.ink[0], PC.ink[1], PC.ink[2]);
+    if (fill) { doc.setFillColor(fill[0], fill[1], fill[2]); doc.rect(X(x1), Y(y1), (x2 - x1) * F, (y2 - y1) * F, 'FD'); }
+    else doc.rect(X(x1), Y(y1), (x2 - x1) * F, (y2 - y1) * F, 'S');
+  }
+  function line(x1, y1, x2, y2, lw){ doc.setLineWidth(lw || 0.5); doc.setDrawColor(PC.ink[0], PC.ink[1], PC.ink[2]); doc.line(X(x1), Y(y1), X(x2), Y(y2)); }
+  function text(t, x, y, size, bold, c, align){ if (t === '' || t == null) return; setF(bold, size, c || PC.ink); doc.text(pdfSafe(t), X(x), Y(y), {align:align || 'center', baseline:'middle'}); }
+  // Text that shrinks (down to minSize) to fit a width given in sheet px.
+  function fit(t, x, y, wpx, size, bold, c, minSize, align){
+    t = pdfSafe(t); if (!t) return;
+    var s = size; setF(bold, s, c || PC.ink);
+    while (s > (minSize || 4.5) && doc.getTextWidth(t) > wpx * F) { s -= 0.25; setF(bold, s, c || PC.ink); }
+    if (doc.getTextWidth(t) > wpx * F) { while (t.length > 1 && doc.getTextWidth(t + '...') > wpx * F) t = t.slice(0, -1); t += '...'; }
+    doc.text(t, X(x), Y(y), {align:align || 'center', baseline:'middle'});
+  }
+  // Wrapped text centered in a box (sheet px), at most maxLines lines.
+  function wrap(t, x1, y1, x2, y2, size, bold, c, maxLines, align){
+    if (!t) return; setF(bold, size, c || PC.ink);
+    var lines = []; String(t).split('\n').forEach(function(part){ if (part) lines = lines.concat(doc.splitTextToSize(pdfSafe(part), (x2 - x1 - 4) * F)); });
+    if (!lines.length) return;
+    if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = lines[maxLines - 1].replace(/.{0,2}$/, '...'); }
+    var lh = size * 1.18, tot = lines.length * lh, top = Y((y1 + y2) / 2) - tot / 2 + lh / 2;
+    lines.forEach(function(l, i){ doc.text(l, align === 'left' ? X(x1 + 3) : X((x1 + x2) / 2), top + i * lh, {align:align === 'left' ? 'left' : 'center', baseline:'middle'}); });
+  }
+  function chip(sym, cx, cy){
+    doc.setFillColor(PC.red[0], PC.red[1], PC.red[2]); doc.roundedRect(X(cx) - 6, Y(cy) - 5, 12, 10, 2, 2, 'F');
+    setF(true, 8, PC.white); doc.text(pdfSafe(sym), X(cx), Y(cy) + 0.3, {align:'center', baseline:'middle'});
+  }
+
+  // ----- grid (image px of the WMA sheet; the sheet is scaled to fit US Letter landscape)
+  var L = 10, R = 876, T = 10, JL = 78, JR = 698, CJc = [698, 748], DNc = [748, 795], CKc = [795, 822, 849, 876];
+  var RH = 35, NAMEH = 11, R0 = 200, NR = 10, ROWEND = R0 + RH * NR;
+  var STRIP = [238, 240, 242];
+  var act = activeList(), athletes = ev.athletes, nPages = Math.max(1, Math.ceil(athletes.length / NR));
+  var JU = act.filter(function(n){ return n <= NMAIN && !chiefSheet(n); });          // one column per judge assigned in Setup
+  var NJS = Math.max(1, JU.length), JW = (JR - JL) / NJS, SUB = [JW * 0.34, JW * 0.34, JW * 0.32];
+  var chiefName = ev.judges[0] ? ev.judges[0].name : '';
+  var asst = acList().map(function(n){ var j = ev.judges[n - 1] || {}; return j.name || jtitle(n); });
+  var compTxt = (ev.name || '') + (inHeats() ? ' - ' + raceLabel(S.raceId) : '') + (ev.distance ? '  ' + ev.distance : '');
+  var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ev.date || '')), MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var dDay = dm ? String(+dm[3]) : '', dMon = dm ? MONTHS[+dm[2] - 1] : '', dYr = dm ? dm[1] : '';
+  function tf(v){ return fmtEnt(v).replace(/^0/, ''); }                         // 9:20, as the form shows it
+  function sym(c){ return c === '>' ? '<' : c; }                               // the form prints < for a bent knee (the app uses >)
+  function cnt(list){ var o = {}; JU.forEach(function(n){ o[n] = {y2:0, y1:0, rc:0}; }); var tot = {y2:0, y1:0, rc:0, red:0};
+    list.forEach(function(a){ JU.forEach(function(n){ var e = getEntry(n, a.id); if (e.y2) { o[n].y2++; tot.y2++; } if (e.y1) { o[n].y1++; tot.y1++; } if (e.rc) { o[n].rc++; tot.rc++; } }); tot.red += redCount(a.id); });
+    return {j:o, t:tot}; }
+
+  function drawPage(pi){
+    var rows = athletes.slice(pi * NR, pi * NR + NR);
+    // ----- title band
+    rect(L, T, R, 54, null, 1.2); line(160, T, 160, 54, 1.0); line(695, T, 695, 54, 1.0);
+    doc.addImage(LOGO_PNG, 'PNG', X(16), Y(17), LOGO_W * 1.1, LOGO_H * 1.1);
+    text('Race Walk Officiating', 60, 27, 6.6, true, PC.ink, 'left'); text('by WalkJudge.com', 60, 37, 5.8, false, PC.muted, 'left');
+    text('JUDGING SUMMARY SHEET (RACE WALKING)', 427, 32, 10.5, true);
+    rect(L, 54, 165, 66, HEAD, 1.0); rect(165, 54, 233, 66, HEAD, 1.0); rect(233, 54, 698, 66, HEAD, 1.0); rect(698, 54, R, 66, HEAD, 1.0);
+    text('DATE', 87, 60, 6.4, true); text('START TIME', 199, 60, 6.4, true); text('EVENT', 465, 60, 6.4, true); text('CHIEF JUDGE’S NAME', 787, 60, 6.4, true);
+    rect(L, 66, 60, 82, null, 1.0); rect(60, 66, 120, 82, null, 1.0); rect(120, 66, 165, 82, null, 1.0); rect(165, 66, 233, 82, null, 1.0); rect(233, 66, 698, 82, null, 1.0); rect(698, 66, R, 82, null, 1.0);
+    text(dDay, 35, 74, 8, true); text(dMon, 90, 74, 8, true); text(dYr, 142, 74, 8, true);
+    fit(ti.startTime ? tf(ti.startTime) : '', 199, 74, 64, 8, true, PC.ink, 5);
+    fit(compTxt, 465, 74, 455, 8, true, PC.ink, 5); fit(chiefName, 787, 74, 170, 8, true, PC.ink, 5);
+
+    // ----- judge headings
+    rect(L, 86, JL, 153, HEAD, 1.0); text('Judge’s Name', 44, 120, 6.8, true);
+    rect(L, 153, JL, 168, HEAD, 1.0); text('Number', 44, 160.5, 6.4, true);
+    rect(L, 168, JL, R0, HEAD, 1.0); text('Athlete’s', 44, 178, 6.8, true); text('Number', 44, 190, 6.8, true);
+    for (var k = 0; k < NJS; k++) {
+      var n = JU[k] || 0, x0 = JL + JW * k, x1 = x0 + SUB[0], x2 = x1 + SUB[1], x3 = x0 + JW, jj = n ? (ev.judges[n - 1] || {}) : {};
+      rect(x0, 86, x3, 153, null, 1.0);
+      if (n) wrap((jj.name || '') + (jj.cert ? '\n(' + jj.cert + ')' : ''), x0, 86, x3, 153, 7, true, PC.ink, 4);
+      rect(x0, 153, x3, 168, HEAD, 1.0); text(n ? String(n) : '', (x0 + x3) / 2, 160.5, 8, true);
+      rect(x0, 168, x2, 180, HEAD, 0.8); rect(x2, 168, x3, 180, HEAD, 0.8); fit('Yellow Paddle', (x0 + x2) / 2, 174, x2 - x0 - 2, 5.2, true, PC.ink, 3.6);
+      rect(x0, 180, x1, R0, HEAD, 0.8); rect(x1, 180, x2, R0, HEAD, 0.8); rect(x2, 180, x3, R0, HEAD, 0.8);
+      text('~', (x0 + x1) / 2, 190, 9, true); text('<', (x1 + x2) / 2, 190, 9, true); text('RC', (x2 + x3) / 2, 190, 6.8, true);
+    }
+    rect(CJc[0], 86, CJc[1], 168, HEAD, 1.0); wrap('Chief Judge', CJc[0], 86, CJc[1], 168, 7, true, PC.ink, 2);
+    rect(CJc[0], 168, CJc[1], R0, HEAD, 1.0); text('Time', (CJc[0] + CJc[1]) / 2, 179, 6.8, true); text('TR 54.4.1', (CJc[0] + CJc[1]) / 2, 191, 5.8, true);
+    rect(DNc[0], 86, DNc[1], 168, HEAD, 1.0); text('DQ', (DNc[0] + DNc[1]) / 2, 120, 7, true); fit('Notification', (DNc[0] + DNc[1]) / 2, 131, DNc[1] - DNc[0] - 3, 6.4, true, PC.ink, 4.5);
+    rect(DNc[0], 168, DNc[1], R0, HEAD, 1.0); text('Time', (DNc[0] + DNc[1]) / 2, 179, 6.8, true); text('TR 54.7.1', (DNc[0] + DNc[1]) / 2, 191, 5.8, true);
+    rect(CKc[0], 86, CKc[3], 168, HEAD, 1.0); wrap('Check of Yellow Paddles Red Cards', CKc[0], 86, CKc[3], 168, 6.4, true, PC.ink, 4);
+    rect(CKc[0], 168, CKc[1], R0, HEAD, 1.0); rect(CKc[1], 168, CKc[2], R0, HEAD, 1.0); rect(CKc[2], 168, CKc[3], R0, HEAD, 1.0);
+    text('~', (CKc[0] + CKc[1]) / 2, 184, 9, true); text('<', (CKc[1] + CKc[2]) / 2, 184, 9, true); text('RC', (CKc[2] + CKc[3]) / 2, 184, 6.8, true);
+
+    // ----- athlete rows
+    for (var r = 0; r < NR; r++) {
+      var a = rows[r], y0 = R0 + RH * r, ys = y0 + NAMEH, y1 = y0 + RH, ym = (ys + y1) / 2;
+      rect(L, y0, JL, y1, null, 0.6);
+      rect(JL, y0, DNc[1], ys, STRIP, 0.4);
+      if (a) {
+        var hipS = useHip() && a.hip ? String(a.hip) : '', bibS = useBib() && a.bib ? String(a.bib) : '';
+        if (hipS && bibS) { fit(bibS, 44, y0 + 14, 64, 12, true, PC.ink, 6); fit('Hip ' + hipS, 44, y0 + 28, 64, 6.2, false, PC.muted, 4.5); }
+        else fit(bibS || hipS, 44, y0 + RH / 2, 64, 13, true, PC.ink, 6);
+        fit(a.name || '', JL + 3, y0 + NAMEH / 2, DNc[1] - JL - 8, 6.6, false, PC.ink, 4.5, 'left');
+      }
+      for (var k2 = 0; k2 < NJS; k2++) {
+        var n2 = JU[k2] || 0, x0b = JL + JW * k2, xa = x0b + SUB[0], xb = xa + SUB[1], xc = x0b + JW, e = a && n2 ? getEntry(n2, a.id) : BLANK;
+        rect(x0b, ys, xa, y1, null, 0.5); rect(xa, ys, xb, y1, null, 0.5); rect(xb, ys, xc, y1, null, 0.5);
+        line(xb, ym, xc, ym, 0.3);
+        if (e.y2) fit(tf(e.y2), (x0b + xa) / 2, ym, SUB[0] - 2, 6.4, false, PC.ink, 4);
+        if (e.y1) fit(tf(e.y1), (xa + xb) / 2, ym, SUB[1] - 2, 6.4, false, PC.ink, 4);
+        if (e.rt) fit(tf(e.rt), (xb + xc) / 2, (ys + ym) / 2, SUB[2] - 2, 6.4, false, PC.ink, 4);
+        if (e.rc) text(sym(e.rc), (xb + xc) / 2, (ym + y1) / 2, 6.8, true);
+      }
+      var ch = a ? chiefL100(a.id) : '', ce = a ? getEntry(1, a.id) : BLANK, cht = ch ? (isSupervisory() ? ce.rt : ce.lt) : '';
+      var cjm = (ys + y1) / 2;
+      rect(CJc[0], y0, CJc[1], y1, null, 0.6); line(CJc[0], cjm, CJc[1], cjm, 0.3);
+      if (ch) { if (cht) fit(tf(cht), (CJc[0] + CJc[1]) / 2, (ys + cjm) / 2, CJc[1] - CJc[0] - 2, 6.4, false, PC.ink, 4); text(sym(ch), (CJc[0] + CJc[1]) / 2, (cjm + y1) / 2, 6.8, true); }
+      rect(DNc[0], ys, DNc[1], y1, null, 0.6);
+      var its = a ? dnItems(a.id, ce) : [], te = a ? getTimerEntry(a.id) : null, dcx = (DNc[0] + DNc[1]) / 2, dw = DNc[1] - DNc[0] - 2;
+      if (its.length === 1) fit(tf(its[0].t) + (its[0].who ? ' ' + its[0].who : ''), dcx, ym, dw, 6.4, false, PC.ink, 3.6);
+      else if (its.length > 1) its.slice(0, 2).forEach(function(i, ix){ fit(tf(i.t) + (i.who ? ' ' + i.who : ''), dcx, ys + 6 + ix * 8.4, dw, 5.4, false, PC.ink, 3.4); });
+      else if (te && +te.pzAdd) fit('PZ +' + (+te.pzAdd < 60 ? te.pzAdd + 's' : (+te.pzAdd / 60) + 'm'), dcx, ym, dw, 6, false, PC.ink, 3.6);
+      // check tallies (zeros shown on an athlete's row, as on the form)
+      var ty1 = 0, ty2 = 0, trc = 0;
+      if (a) { JU.forEach(function(nn){ var ee = getEntry(nn, a.id); if (ee.y1) ty1++; if (ee.y2) ty2++; }); trc = redCount(a.id); }
+      rect(CKc[0], y0, CKc[1], y1, null, 0.6); rect(CKc[1], y0, CKc[2], y1, null, 0.6); rect(CKc[2], y0, CKc[3], y1, null, 0.6);
+      if (a) { text(String(ty2), (CKc[0] + CKc[1]) / 2, (y0 + y1) / 2, 6.6, false, ty2 ? PC.ink : PC.muted); text(String(ty1), (CKc[1] + CKc[2]) / 2, (y0 + y1) / 2, 6.6, false, ty1 ? PC.ink : PC.muted); text(String(trc), (CKc[2] + CKc[3]) / 2, (y0 + y1) / 2, 6.6, false, trc ? PC.ink : PC.muted); }
+    }
+    for (var kv = 0; kv <= NJS; kv++) line(JL + JW * kv, 86, JL + JW * kv, ROWEND, 1.0);
+    [CJc[0], DNc[0], CKc[0], R].forEach(function(px){ line(px, 86, px, ROWEND, 1.0); });
+    line(L, R0, R, R0, 1.2); line(L, ROWEND, R, ROWEND, 1.4);
+    rect(L, 86, R, ROWEND, null, 1.6);
+
+    // ----- CHECK PAGE / CHECK TOTAL
+    var pg = cnt(rows), up = cnt(athletes.slice(0, pi * NR + NR));
+    function checkBlock(y0, lab, c, withRed){
+      var yh = y0 + 16, y2e = y0 + 32;
+      rect(L, y0, JL, yh, HEAD, 1.0); rect(L, yh, JL, y2e, HEAD, 1.0); text('CHECK', 44, y0 + 8, 6.6, true); text(lab, 44, yh + 8, 6.6, true);
+      for (var q = 0; q < NJS; q++) {
+        var nq = JU[q] || 0, xq0 = JL + JW * q, xq1 = xq0 + SUB[0], xq2 = xq1 + SUB[1], xq3 = xq0 + JW, v = nq ? c.j[nq] : {y2:0, y1:0, rc:0};
+        [[xq0, xq1, '~', v.y2], [xq1, xq2, '<', v.y1], [xq2, xq3, 'RC', v.rc]].forEach(function(p){ rect(p[0], y0, p[1], yh, HEAD, 0.8); rect(p[0], yh, p[1], y2e, null, 0.8); text(p[2], (p[0] + p[1]) / 2, y0 + 8, p[2] === 'RC' ? 6 : 8, true); text(nq ? String(p[3]) : '', (p[0] + p[1]) / 2, yh + 8, 7, true, p[3] ? PC.ink : PC.muted); });
+      }
+      [[CKc[0], CKc[1], '~', c.t.y2], [CKc[1], CKc[2], '<', c.t.y1], [CKc[2], CKc[3], 'RC', c.t.rc]].forEach(function(p){ rect(p[0], y0, p[1], yh, HEAD, 0.8); rect(p[0], yh, p[1], y2e, null, 0.8); text(p[2], (p[0] + p[1]) / 2, y0 + 8, p[2] === 'RC' ? 6 : 8, true); text(String(p[3]), (p[0] + p[1]) / 2, yh + 8, 7, true, p[3] ? PC.ink : PC.muted); });
+      if (withRed) { rect(JR, y0, JR + 24, yh, HEAD, 0.8); rect(JR, yh, JR + 24, y2e, null, 0.8); text('RC', JR + 12, y0 + 8, 6, true); text(String(c.t.red), JR + 12, yh + 8, 7, true, c.t.red ? PC.ink : PC.muted); }
+      rect(L, y0, R, y2e, null, 1.3);
+    }
+    checkBlock(556, 'PAGE', pg, false); checkBlock(593, 'TOTAL', up, true);
+
+    // ----- names
+    rect(L, 632, 413, 645, STRIP, 1.0); text('ASSISTANTS TO CHIEF JUDGE NAME', 211, 638.5, 6.2, true); rect(L, 645, 413, 668, null, 1.0);
+    wrap(asst.join(',  '), L, 645, 413, 668, 7, true, PC.ink, 2);
+    rect(466, 632, R, 645, STRIP, 1.0); text('RECORDER’S NAME', 671, 638.5, 6.2, true); rect(466, 645, R, 668, null, 1.0);
+    wrap(ev.recorder || '', 466, 645, R, 668, 7, true, PC.ink, 2);
+    setF(false, 5.8, PC.muted); doc.text('Race Walk Officiating by WalkJudge.com  |  v' + APP_VERSION + '  |  ' + pdfSafe(new Date().toLocaleString()), X(L), Y(676), {baseline:'middle'});
+    setF(false, 7.5, PC.ink); doc.text('Page ' + (pi + 1) + ' of ' + nPages, X(R), Y(676), {align:'right', baseline:'middle'});
+  }
+  for (var p = 0; p < nPages; p++) { if (p) doc.addPage([PW, PH], 'landscape'); drawPage(p); }
+  return doc;
+}
+
 async function exportPDF(kind, paper){
   if (!dl) return;
   var JS;
   try { JS = await ensurePDF(); }
   catch (err) { toast('The PDF tool could not load. Check the connection and try again.'); return; }
   var doc;
-  try { doc = kind === 'pz' ? buildPZPDF(JS, paper) : buildPDF(JS, kind, paper); }
+  try { doc = kind === 'pz' ? buildPZPDF(JS, paper) : kind === 'rec' ? (paper === 'wma' ? buildRecorderWMAPDF(JS) : buildRecorderFormPDF(JS)) : buildPDF(JS, kind, paper); }
   catch (err) { toast('Could not build the PDF.'); try { console.error(err); } catch (x) {} return; }
   var ev = S.event;
   var fname = 'race-walk-' + (kind === 'rc' ? 'red-cards' : kind === 'pz' ? 'penalty-zone' : 'recorder') + '-' + (ev.name || 'meet').replace(/[^\w.-]+/g, '-') + (inHeats() ? '-' + raceLabel(S.raceId).replace(/[^\w.-]+/g, '-') : '') + (ev.date ? '-' + ev.date : '') + '.pdf';
@@ -7882,8 +8249,21 @@ async function exportTimerPDF(){
   try { await dl.save({filename:fname, data:doc.output('arraybuffer')}); toast('PDF ready.'); }
   catch (err) { if (!err || err.code !== 'declined') toast('Could not export the PDF in this view.'); }
 }
+// Shown where an Export button would be when the app is signed in to a meet but this view cannot save files (the viewer did not provide downloads).
+function noDlNote(){ return db ? '<span class="muted" style="font-size:.8rem">Export is not available in this view. Open the app on its own page, not in a preview pane.</span>' : ''; }
 function openPdfDialog(kind){
   var isRC = kind === 'rc', isPZ = kind === 'pz';
+  if (kind === 'rec') {      // the Recorder export is a standard summary sheet: choose which one (a WMA sheet is planned as a second option)
+    openDialog({
+      title:'Export Recorder as PDF',
+      body:'<p>Choose a summary sheet format.</p>' +
+        '<label class="opt"><input type="radio" name="pdfformat" value="wausa" checked><span><b>WA/USA Summary Sheet</b><br>The Race Walking Judging Summary Sheet, US Letter landscape, with one set of columns for each judge assigned in Setup.</span></label>' +
+        '<label class="opt"><input type="radio" name="pdfformat" value="wma"><span><b>WMA Summary Sheet</b><br>The World Masters Athletics Judging Summary Sheet (Race Walking), US Letter landscape, with page and running check totals.</span></label>',
+      ok:'Export PDF',
+      onOk:function(){ var f = document.querySelector('input[name="pdfformat"]:checked'); exportPDF('rec', f && f.value === 'wma' ? 'wma' : 'letter'); }
+    });
+    return;
+  }
   openDialog({
     title:'Export ' + (isRC ? 'Red Cards' : isPZ ? 'Penalty Zone' : 'Recorder') + ' as PDF',
     body:'<p>Choose a page size. Both are landscape.' + (isPZ && inHeats() ? ' This exports the current race only; switch races to export another.' : '') + '</p>' +
@@ -8375,8 +8755,8 @@ window.addEventListener('resize', fitGrid);
    Start
    ================================================================ */
 // App version shown in the header, just right of "by WalkJudge.com". Bump this on every push: the build number as a
-// decimal, so build 127 was 1.27, build 128 was 1.28, build 131 was 1.31, build 132 was 1.32, build 133 was 1.33, build 134 was 1.34, build 135 was 1.35, build 136 was 1.36, build 137 was 1.37, build 138 was 1.38, build 139 was 1.39, build 140 was 1.40, build 141 was 1.41, build 142 was 1.42, build 143 was 1.43, build 144 was 1.44, build 145 was 1.45, build 146 is 1.46, build 147 will be 1.47, and so on.
-var APP_VERSION = '1.46';
+// decimal, so build 127 was 1.27, build 128 was 1.28, build 131 was 1.31, build 132 was 1.32, build 133 was 1.33, build 134 was 1.34, build 135 was 1.35, build 136 was 1.36, build 137 was 1.37, build 138 was 1.38, build 139 was 1.39, build 140 was 1.40, build 141 was 1.41, build 142 was 1.42, build 143 was 1.43, build 144 was 1.44, build 145 was 1.45, build 146 was 1.46, build 147 was 1.47, build 148 was 1.48, build 149 was 1.49, build 150 was 1.50, build 151 was 1.51, build 152 is 1.52, build 153 will be 1.53, and so on.
+var APP_VERSION = '1.52';
 (function init(){
   var verEl = document.getElementById('appver'); if (verEl) verEl.textContent = 'v' + APP_VERSION;
   var h = ''; try { h = (location.hash || '').slice(1); } catch(e){}
