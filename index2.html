@@ -581,6 +581,14 @@ main{min-width:0}
 .off-note{margin:0;color:var(--muted);font-size:14px;max-width:72ch}
 .linkbtn{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--accent,#0b5cad);text-decoration:underline;cursor:pointer;min-height:24px}
 .linkbtn:hover{text-decoration:none}
+.ce-cell{cursor:pointer}
+.ce-cell:hover{outline:2px solid var(--accent,#0b5cad);outline-offset:-2px}
+.ce-hint{margin:0 0 6px;font-size:14px}
+.ce-btn{align-self:flex-start;font-size:13px;margin-top:2px}
+.ce-t{width:100%;height:42px;padding:0 10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface)}
+.ce-rc{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0 8px}
+.field .ce-o{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:15px;color:var(--ink);margin:0}
+.field .ce-o input{width:auto;height:auto;margin:0}
 .auth-alt{margin:10px 0 6px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px}
 .setup{max-width:1100px}
 .sup{display:flex;align-items:flex-start;gap:10px;padding:8px 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);cursor:pointer;min-width:0}
@@ -3541,7 +3549,7 @@ function raceChipHTML(){
 function raceStatusHTML(){
   var st = raceStatus(), dis = ro() ? ' disabled' : '';
   function b(v){ var m = ST[v]; return '<button type="button" class="rs-b ' + m.cls + '" data-act="race-status" data-v="' + v + '" data-f="rs:' + v + '" aria-pressed="' + (st === v) + '"' + dis + '>' + m.label + '</button>'; }
-  var note = st === 'open' ? 'Judges can record. Close the race when it finishes.' : st === 'closed' ? 'Judges cannot record. Reopen the race to make corrections.' : 'Judges cannot record yet. Open the race when it starts.';
+  var note = st === 'open' ? 'Judges can record. Close the race when it finishes.' : st === 'closed' ? 'Judges cannot record. The Recorder can still enter or correct times.' : 'Judges cannot record yet. Open the race when it starts.';
   return '<div class="rstatus noprint"><span class="rs-title">Race status</span><div class="rs-seg" role="group" aria-label="Race status">' + b('upcoming') + b('open') + b('closed') + '</div><span class="rs-note">' + note + '</span></div>';
 }
 
@@ -5714,6 +5722,9 @@ function helpSectionsHTML(){
 
     '<section id="h-recorder"><h2>Recorder</h2><p class="muted help-sub">Recorder tab</p><ul>' +
       '<li>Enter athlete information on the Recorder tab only. It fills in every other tab.</li>' +
+      '<li>The Recorder tab also shows every judge&rsquo;s calls as a grid: each judge&rsquo;s yellow paddles, red card and time for every athlete, with red card counts, PZ and DQ marks, and Totals at the bottom. Judges&rsquo; calls appear here as they confirm them.</li>' +
+      '<li>To enter or correct a yellow paddle or red card time, such as a mistake or a judge&rsquo;s paper backup, tap that judge&rsquo;s cells on the athlete&rsquo;s row, type the times, and Save. Any time of day can be typed, and it works whether the race is open or closed. See Correcting or back-dating a yellow paddle or red card.</li>' +
+      '<li>Race status (Upcoming, Open, Closed) is set at the top of the Recorder tab. It controls whether judges can record; the Recorder can enter and correct times at any status.</li>' +
       '<li>Every athlete needs a name and the numbers chosen under Athlete identification on the Setup tab (hip/lane # and/or bib #).</li>' +
       '<li>Paste athlete list, beside Add athlete, also accepts a start list copied from a results website. With a header row, its columns are matched by name rather than by position &mdash; Lane counts the same as Hip, Bib is kept if the website has it, and other columns such as team or seed time are ignored. In a heats meet, it adds to whichever race is currently open, so switch races first to bring in another.</li>' +
       '<li>Export PDF on the Recorder tab offers two formats, both US Letter landscape. The WMA Summary Sheet is the World Masters Athletics Judging Summary Sheet (Race Walking): the athlete number in large type with the name above the row, a column for each judge assigned in Setup, the Chief Judge and DQ Notification times, per-athlete check tallies, and CHECK PAGE and CHECK TOTAL rows for each judge. The WA/USA Summary Sheet is the standard Race Walking Judging Summary Sheet: the Chief Judge, date, start time and competition at the top, one set of columns for each judge assigned in Setup, all on the same page (up to nine; a supervisory Chief Judge and any judge not assigned get no column), each with the judge\'s name and number over their yellow paddles and red card time with its mark, the Penalty Zone, Chief Judge last 100m, Check and DQ Notification columns on the right, ten athletes to a page, a Totals row under the last athlete (each judge\'s yellow paddles and red cards by type, as on the Recorder tab), and the signature boxes at the bottom. Use Export PDF on the Red Cards or Penalty Zone tabs, or here, to keep a copy of the race. The Red cards column marks athletes PZ (penalty served) and DQ. In a heats meet, each export covers the race currently open; switch races to export another. To hand the referee and timing a report of just the DQ&rsquo;d and penalized athletes for sign-off, use Export PDF on the Timer Notification tab instead &mdash; see Timer Notification below.</li>' +
@@ -5721,6 +5732,7 @@ function helpSectionsHTML(){
 
     '<section id="h-redcards"><h2>Red Cards</h2><p class="muted help-sub">Red Cards tab</p><ul>' +
       '<li>Use the Red Cards tab during the meet to monitor the race live: every confirmed red card syncs here from the judges&rsquo; own tabs as soon as they confirm it, so the Recorder can watch it run and confirm the correct marks are showing &mdash; and, in turn, that the same marks are showing correctly on the DQ Board.</li>' +
+      '<li>This tab is for monitoring. To fix a red card or its time, use Correcting or back-dating a yellow paddle or red card.</li>' +
       '<li>It shows each judge&rsquo;s red card and its time of day for every athlete. Yellow paddles appear only on the Recorder tab. Athletes who reach the Penalty Zone count are marked <b>PZ</b>, and athletes who reach the DQ count are marked <b>DQ</b>.</li>' +
     '</ul></section>' +
 
@@ -5768,9 +5780,20 @@ function helpSectionsHTML(){
       '<li>Edit name, next to your name on My meets, lets you choose what is shown there instead of whatever your sign-in provided &mdash; useful if it shows an email address or an unfamiliar name. It changes everywhere your name appears, including the admin screen. Clear the box to go back to your sign-in&rsquo;s own name.</li>' +
     '</ul></section>' +
 
+    '<section id="h-correct"><h2>Correcting or back-dating a yellow paddle or red card</h2><p class="muted help-sub">Recorder</p><ul>' +
+      '<li>Use this when a call was entered wrongly, or when a judge hands the Recorder a paper backup to enter. The Recorder, signed in with edit access to the meet, can do it at any time, whether the race is open or closed. The option is not shown on a judge&rsquo;s own device.</li>' +
+      '<li><b>From the Recorder tab.</b> 1) On the athlete&rsquo;s row, tap any cell in the judge&rsquo;s columns. It highlights as you point at it. 2) The Enter or correct times box opens with what is recorded now. 3) Type each time of day as digits only: 931 for 9:31, 1405 for 2:05 pm, or with seconds such as 93105. Yellow &gt; and Yellow ~ each have a time box. 4) For a red card, choose the card (None, &gt; bent knee or ~ loss of contact) and type its time. A card needs a time and a time needs a card. 5) Tap Save.</li>' +
+      '<li><b>From the judge&rsquo;s tab.</b> Open the judge&rsquo;s tab (1 to 9), find the athlete, and tap <b>Enter or correct times</b> under the name. It opens the same box. Use this on a narrow phone screen, where the Recorder tab shows athlete cards rather than the judge columns.</li>' +
+      '<li>Any time of day can be entered, including one earlier than now. A call that has a time is saved locked, as if the judge had confirmed it, and shows on the Recorder and Red Cards tabs right away.</li>' +
+      '<li>To remove a call, clear its time (or choose None for a red card) and Save. To fix a call, change the time or the card and Save.</li>' +
+      '<li>A judge can still correct their own calls on their device while the race is open: tap the lock beside a call and confirm Unlock this call. A yellow paddle then has to be cleared (tap the X) and tapped again, and a red card can be re-chosen. Both are stamped with the current time, so use Enter or correct times when the time must be different.</li>' +
+      '<li>DQ notification times (Judge 1, AC1, AC2) are plain time fields on that judge&rsquo;s tab: while the race is open, change the number or tap the clock button.</li>' +
+      '<li>After saving, check the athlete&rsquo;s row on the Recorder and Red Cards tabs to confirm the right mark and time are showing.</li>' +
+    '</ul></section>' +
+
     '<section id="h-races"><h2>Opening and closing races</h2><p class="muted help-sub">Recorder tab</p><ul>' +
       '<li>On the Recorder tab, set Race status to Upcoming, Open or Closed. Judges can record only while the race is open.</li>' +
-      '<li>On an upcoming or closed race, judge sheets are read-only. Reopen a closed race to make corrections.</li>' +
+      '<li>On an upcoming or closed race, judges cannot record, and a judge cannot unlock or change their own calls. The Recorder is not limited by this: on the Recorder tab, or on a judge&rsquo;s tab, the Recorder can still enter and correct yellow paddle and red card times at any status (see Correcting or back-dating a yellow paddle or red card). Reopen the race only if a judge needs to record or change their own call.</li>' +
       '<li>Colors show where each race stands: <span class="lg st-open"><i></i>green is open</span>, <span class="lg st-up"><i></i>blue is upcoming</span>, <span class="lg st-done"><i></i>orange is closed, meaning completed</span>. They appear on the race buttons and in the pill at the top of every tab.</li>' +
     '</ul></section>' +
 
@@ -5915,11 +5938,12 @@ function acNoteHTML(aid){
   var it = dnItems(aid, null);
   return it.length ? '<span class="acn" title="DQ notifications entered by the assistant chief judges">' + it.map(function(i){ return '<span class="acnp"><span class="acm">' + i.who + '</span>' + esc(fmtEnt(i.t)) + '</span>'; }).join(' ') + '</span>' : '';
 }
-function gridCell(t, e, g, first, aid){
+function gridCell(t, e, g, first, aid, n, canEdit){
   var v = e[t === 'rc100' ? 'rc' : t], on = v ? (t === 'y1' || t === 'y2' ? 'on-y' : 'on-r') : '', inner = '';
   if (v) inner = (t === 'rc' || t === 'rc100' || t === 'lc') ? '<span class="chip-rc">' + esc(v) + '</span>' : '<span class="tm">' + esc(v) + '</span>';
   if (t === 'dn' && aid) { var di = dnItems(aid, e); on = di.length ? 'on-r' : ''; inner = dnCellHTML(di); }
-  return '<td class="' + (first ? 'jstart' + g + (on ? ' ' + on : '') : (on || g.trim())) + '">' + inner + '</td>';
+  var ce = canEdit && t !== 'dn';      // Recorder tab: tap a judge's cell to enter or correct that judge's times for this athlete
+  return '<td class="' + (first ? 'jstart' + g + (on ? ' ' + on : '') : (on || g.trim())) + (ce ? ' ce-cell' : '') + '"' + (ce ? ' data-act="call-edit" data-n="' + n + '" data-aid="' + aid + '" title="Tap to enter or correct this judge\u2019s times"' : '') + '>' + inner + '</td>';
 }
 function matrixHTML(mode, rows, emptyMsg){
   var ev = S.event, edit = mode === 'rec' && !ro(), dis = ro() ? ' disabled' : '';
@@ -5965,7 +5989,7 @@ function matrixHTML(mode, rows, emptyMsg){
     tds += '<td class="l4 cnt' + (c ? '' : ' zero') + '"><b>' + c + '</b>' + stChips(a.id, st) + '</td>';
     act.forEach(function(n, idx){
       var e = getEntry(n, a.id), g = idx % 2 === 1 ? ' ga' : '';
-      spec[idx].forEach(function(t, ti){ tds += gridCell(t, e, g, ti === 0, a.id); });
+      spec[idx].forEach(function(t, ti){ tds += gridCell(t, e, g, ti === 0, a.id, n, edit); });
     });
     body += '<tr class="' + cls + '">' + tds + '</tr>';
   });
@@ -5987,7 +6011,7 @@ function matrixHTML(mode, rows, emptyMsg){
   var table = '<table class="mx' + (hip ? '' : ' nohip') + (bib ? '' : ' nobib') + '"><colgroup>' + cols + '</colgroup>' + head + '<tbody>' + body + '</tbody>' + foot + '</table>';
   return mode === 'rc'
     ? '<div class="mx-wrap mx-wrap-rc"><div class="mx-fit"><div class="mx-scale">' + table + '</div></div></div>'
-    : '<div class="mx-wrap">' + table + '</div>';
+    : (edit && rows.length ? '<p class="muted ce-hint noprint">To enter or correct a yellow paddle or red card time, tap that judge\u2019s cells on the athlete\u2019s row. This works whether the race is open or closed.</p>' : '') + '<div class="mx-wrap">' + table + '</div>';
 }
 
 /* ---------- Phone layout: athlete cards ---------- */
@@ -6318,7 +6342,7 @@ function judgeHTML(n){
       '<div class="jid"><h2>' + jtitle(n) + (n === 1 ? '<span class="chief">Chief</span>' : '') + '</h2><p>' + who + '</p>' + (inHeats() ? '<p class="jrace-line"><span class="jrace">' + esc(raceLabel(S.raceId)) + '</span></p>' : '') + (chiefSheet(n) ? '<p class="jrace-line"><span class="jrace jsup">Supervisory official</span></p>' : '') + '</div>' +
       (isAC(n) ? '' : '<div class="legend"><span><b>&gt;</b>Bent knee</span><span><b>~</b>Loss of contact</span></div>') + '</div>' +
     qrPanelHTML(n) +
-    (raceOpen() ? '' : '<p class="banner ' + ST[raceStatus()].cls + '">This race is <b>' + ST[raceStatus()].label.toLowerCase() + '</b>. ' + (raceStatus() === 'closed' ? 'The Recorder can reopen it to make corrections.' : 'The Recorder opens it for updates when it starts.') + '</p>') +
+    (raceOpen() ? '' : '<p class="banner ' + ST[raceStatus()].cls + '">This race is <b>' + ST[raceStatus()].label.toLowerCase() + '</b>. ' + (raceStatus() === 'closed' ? 'The Recorder can still enter or correct times, or reopen it.' : 'The Recorder opens it for updates when it starts.') + '</p>') +
     (isActive(n) ? '' : '<p class="banner">' + jtitle(n) + ' is not active in this race. The Recorder can turn this judge on under Judges in this race on the Setup tab.</p>') +
     '<div class="jtools"><input type="search" id="jq" data-f="jq" placeholder="Find an athlete by ' + orJoin((useHip() ? ['hip'] : []).concat(useBib() ? ['bib'] : [], ['name'])) + '" value="' + esc(S.filter) + '" aria-label="Find an athlete"></div>' +
     (canTableView(n) ? '<div class="toolbar noprint"><button type="button" class="btn sm' + (S.tableView ? '' : ' primary') + '" data-act="jview" data-v="0" aria-pressed="' + !S.tableView + '">List</button><button type="button" class="btn sm' + (S.tableView ? ' primary' : '') + '" data-act="jview" data-v="1" aria-pressed="' + !!S.tableView + '">Table</button></div>' : '') +
@@ -6406,6 +6430,53 @@ function timeField(n, a, k, label, val, kind, locked){
       '<button type="button" class="stamp" data-act="' + stampAct + '" data-n="' + n + '" data-aid="' + a.id + '" data-k="' + k + '" data-f="st:' + n + ':' + a.id + ':' + k + '" data-has="' + (val ? 1 : 0) + '" aria-label="' + stampAria + '" title="' + stampAria + '"' + stampDis + '>' + stampIcon + '</button>' +
     '</div></div>';
 }
+// Recorder only: type a call and its time of day directly, for a correction or from a judge's paper backup. A time typed here can be any
+// time of day (not just "now"). Each call that has a time is saved locked, as if the judge had confirmed it.
+function ceParse(v){
+  v = digits(v); if (!v) return '';
+  if (v.length < 3 || v.length > 6) return null;
+  var p = v.length <= 4 ? v.padStart(4, '0') : v.padStart(6, '0');
+  if (+p.slice(0, 2) > 23 || +p.slice(2, 4) > 59 || (p.length === 6 && +p.slice(4) > 59)) return null;
+  return v;
+}
+function openCallEditor(n, aid){
+  var a = findAth(aid);
+  if (!a || S.official || roEnt() || !isActive(n)) return;
+  var e = ent(n, aid), chief = chiefSheet(n), l100 = n === 1 && l100On();
+  function tIn(id, v){ return '<input id="' + id + '" class="ce-t" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Time, e.g. 931" value="' + esc(digits(v || '')) + '">'; }
+  function cardGrp(id, label, sym, t){
+    return '<div class="field"><label>' + label + '</label><div class="ce-rc">' +
+      [['', 'None'], ['>', '&gt; Bent knee'], ['~', '~ Loss of contact']].map(function(o){ return '<label class="ce-o"><input type="radio" name="' + id + '" value="' + (o[0] === '>' ? '&gt;' : o[0]) + '"' + ((sym || '') === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') +
+      '</div>' + tIn(id + '-t', t) + '</div>';
+  }
+  var who = esc(athTag(a)) + ' ' + esc(a.name || '');
+  openDialog({
+    title:'Enter or correct times',
+    body:'<p><b>' + esc(jtitle(n)) + '</b>, ' + who + '.</p><p class="muted">Type each time of day as digits only, such as 931 for 9:31 or 1405 for 2:05 pm. Leave a time blank to clear that call. A saved call is locked, as if the judge had confirmed it.</p>' +
+      (chief ? '' : '<div class="field"><label>Yellow &gt; Bent knee</label>' + tIn('ce-y1', e.y1) + '</div><div class="field"><label>Yellow ~ Loss of contact</label>' + tIn('ce-y2', e.y2) + '</div>') +
+      cardGrp('ce-rc', chief ? 'Last 100m red card' : 'Red card', e.rc, e.rt) +
+      (l100 ? cardGrp('ce-lc', 'Last 100m red card', e.lc, e.lt) : ''),
+    ok:'Save',
+    onOk:function(){
+      var bad = function(m){ toast(m); return false; };
+      var y1 = chief ? '' : ceParse($('#ce-y1').value), y2 = chief ? '' : ceParse($('#ce-y2').value);
+      if (y1 === null || y2 === null) return bad('Enter each yellow paddle time as digits, such as 931 for 9:31. Hours 0 to 23, minutes 0 to 59.');
+      var groups = [['ce-rc', 'rc', 'rt', 'rcLock']].concat(l100 ? [['ce-lc', 'lc', 'lt', 'lcLock']] : []), out = [];
+      for (var i = 0; i < groups.length; i++) {
+        var g = groups[i], r = document.querySelector('input[name="' + g[0] + '"]:checked'), sym = r ? r.value : '', t = ceParse($('#' + g[0] + '-t').value);
+        if (t === null) return bad('Enter the red card time as digits, such as 931 for 9:31. Hours 0 to 23, minutes 0 to 59.');
+        if (sym && !t) return bad('Enter the time of the red card.');
+        if (!sym && t) return bad('Choose the red card (> or ~) for that time, or clear the time.');
+        out.push([g, sym, t]);
+      }
+      if (!chief) { e.y1 = y1; e.y1Lock = y1 ? '1' : ''; e.y2 = y2; e.y2Lock = y2 ? '1' : ''; }
+      out.forEach(function(o){ e[o[0][1]] = o[1]; e[o[0][2]] = o[1] ? o[2] : ''; e[o[0][3]] = o[1] ? '1' : ''; });
+      queueEntries(n, 60); if (S.tableView) S.tableOpen = null; render();
+      toast('Times saved.');
+    }
+  });
+}
+
 // A yellow-paddle field (y1 or y2): tapping the label itself ("Yellow >" / "Yellow ~") stamps the current time,
 // with the same confirm dialog and locking as before -- it replaces the separate clock-icon button next to a time
 // field, so the label is now the one obvious tap target (more intuitive: tap the violation symbol itself, not a
@@ -6461,7 +6532,8 @@ function judgeRowHTML(n, a){
   var cls = 'jrow' + (chief ? ' chief' : n === 1 ? ' dn1' + (l100 ? ' l100' : '') : '') + (red ? ' has-rc' : (!chief && (e.y1 || e.y2)) ? ' has-y' : (n === 1 && e.dn) ? ' has-dn' : '');
   return '<li class="' + cls + '" data-aid="' + a.id + '">' +
     '<div class="jw"><span class="who"><span class="ids">' + (useBib() ? '<b class="idn">Bib #' + (esc(a.bib) || '&ndash;') + '</b>' : '') + (useHip() ? '<b class="idn">Hip #' + (esc(a.hip) || '&ndash;') + '</b>' : '') + '</span>' +
-      '<span class="nm">' + (esc(a.name) || 'Unnamed athlete') + '</span></span></div>' +
+      '<span class="nm">' + (esc(a.name) || 'Unnamed athlete') + '</span>' +
+      (!S.official && !roEnt() ? '<button type="button" class="linkbtn ce-btn" data-act="call-edit" data-n="' + n + '" data-aid="' + a.id + '">Enter or correct times</button>' : '') + '</span></div>' +
     (chief ? '' : yellowField(n, a, 'y1', 'Yellow >', e.y1, !!e.y1Lock) + yellowField(n, a, 'y2', 'Yellow ~', e.y2, !!e.y2Lock)) +
     segF(n, a, dis, 'rc', e.rc, chief ? 'Last 100m red card' : 'Red card', chief ? ' f-rc' : '', !!e.rcLock) +
     timeField(n, a, 'rt', 'Time of day', e.rt, 'r', e.rcLock ? 'passive' : false) +
@@ -8625,6 +8697,7 @@ document.addEventListener('click', function(e){
       });
       break;
     }
+    case 'call-edit': openCallEditor(+b.dataset.n, b.dataset.aid); break;
     case 'call-unlock': {
       if (roEnt() || !isActive(+b.dataset.n) || !raceOpen()) break;
       var jnU = +b.dataset.n, aidU = b.dataset.aid, kU = b.dataset.k, enU = ent(jnU, aidU);
@@ -8755,8 +8828,8 @@ window.addEventListener('resize', fitGrid);
    Start
    ================================================================ */
 // App version shown in the header, just right of "by WalkJudge.com". Bump this on every push: the build number as a
-// decimal, so build 127 was 1.27, build 128 was 1.28, build 131 was 1.31, build 132 was 1.32, build 133 was 1.33, build 134 was 1.34, build 135 was 1.35, build 136 was 1.36, build 137 was 1.37, build 138 was 1.38, build 139 was 1.39, build 140 was 1.40, build 141 was 1.41, build 142 was 1.42, build 143 was 1.43, build 144 was 1.44, build 145 was 1.45, build 146 was 1.46, build 147 was 1.47, build 148 was 1.48, build 149 was 1.49, build 150 was 1.50, build 151 was 1.51, build 152 is 1.52, build 153 will be 1.53, and so on.
-var APP_VERSION = '1.52';
+// decimal, so build 127 was 1.27, build 128 was 1.28, build 131 was 1.31, build 132 was 1.32, build 133 was 1.33, build 134 was 1.34, build 135 was 1.35, build 136 was 1.36, build 137 was 1.37, build 138 was 1.38, build 139 was 1.39, build 140 was 1.40, build 141 was 1.41, build 142 was 1.42, build 143 was 1.43, build 144 was 1.44, build 145 was 1.45, build 146 was 1.46, build 147 was 1.47, build 148 was 1.48, build 149 was 1.49, build 150 was 1.50, build 151 was 1.51, build 152 was 1.52, build 153 was 1.53, build 154 was 1.54, build 155 was 1.55, build 156 is 1.56, build 157 will be 1.57, and so on.
+var APP_VERSION = '1.56';
 (function init(){
   var verEl = document.getElementById('appver'); if (verEl) verEl.textContent = 'v' + APP_VERSION;
   var h = ''; try { h = (location.hash || '').slice(1); } catch(e){}
